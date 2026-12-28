@@ -76,7 +76,7 @@ window.makePoster = async function (state, view) {
   c.save();c.translate(1820,-160);c.scale(-1,1);c.drawImage(pad,0,0,780,780);c.restore();
   star(651,167,46,.31);star(605,213,22,.24);star(1312,429,52,-.26);star(1376,492,28,-.18);
   await avatar(r.username.toLowerCase(),800,236,266);
-  text(r.username||'Twitch',800,441,86,640,'white',850);
+  text(state.demo?t('Демо · ','Demo · ')+r.username:r.username||'Twitch',800,441,86,640,'white',850);
   text(view.dates,800,517,32,520,'white');
   for(let i=0;i<3;i++){
     const x=281+519*i;

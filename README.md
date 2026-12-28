@@ -4,6 +4,8 @@
 
 See how much time you spent watching each streamer and how many messages you sent in their chat. One Twitch export can cover several years. Switch between English and Russian, then save a card as a PNG or print the report to PDF.
 
+Waiting for Twitch to send your archive? [Try the interactive demo](https://twitch.addefan.ru/?demo=1&lang=en). Explore viewer and streamer recaps for 2024–2026, open a channel’s stats, change the dates or download a sample card. The channel names are real. All activity is fictional. Loading your archive replaces the demo.
+
 ## Get your Twitch archive
 
 1. Open [Security and Privacy on Twitch](https://www.twitch.tv/settings/security) and choose **Download a Copy of Your Personal Data**.

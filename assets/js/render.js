@@ -21,6 +21,7 @@ window.RecapView = function (state) {
   const values = !r?[]:stream ? [duration(r.broadcaster.minutes),num(r.broadcaster.days),num(r.broadcaster.sessions.length)] :
     [r.available.watch?num(Math.round(r.hoursWatched)):'—',num(r.daysVisited),r.available.chat?num(r.chatsSent):'—'];
   const paths = {
+    play:'<path d="M6 4v16l13-8Z" fill="currentColor"/>',
     external:'<path d="M5 19 19 5M6 5h13v13"/>',
     eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     live:'<circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/>',
@@ -37,8 +38,9 @@ window.RecapView = function (state) {
   const icon = key=>`<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${paths[key]}</svg>`;
   const prop = (key,cl=key)=>`<img draggable="false" alt="" class="prop ${cl}" data-art="${key}">`;
   const star = (cl='')=>`<svg class="shine ${cl}" aria-hidden="true" viewBox="0 0 100 100"><path d="M50 0Q52 47 100 50Q53 53 50 100Q47 53 0 50Q47 47 50 0Z" fill="white"/></svg>`;
-  const local = r && r.username.toLowerCase()===window.personalArt?.account ? window.personalArt : null;
-  function channel(key) { return state.images.channels[key]?.displayName || (local && Object.hasOwn(local.names,key) ? local.names[key] : key); }
+  const local = !state.demo && r && r.username.toLowerCase()===window.personalArt?.account ? window.personalArt : null;
+  const names = state.demo ? state.raw.names : local?.names;
+  function channel(key) { return state.images.channels[key]?.displayName || (names && Object.hasOwn(names,key) ? names[key] : key); }
   const external='target="_blank" rel="noopener noreferrer"';
   function channelLink(key,arrow=false,display=channel(key)) {
     const name=esc(display);
@@ -57,6 +59,7 @@ window.RecapView = function (state) {
     return `<button type="button" class="open-channel" data-channel="${s.rank}" aria-label="${t('Статистика канала','Channel stats for')} ${esc(channel(s.key))}"></button>`;
   }
   function picture(kind,key) {
+    if(state.demo && kind==='channels' && key===r.username.toLowerCase()) return {src:ART.crown};
     const entry = local?.[kind]?.[key];
     if (Array.isArray(entry)) return {src:window.SHEETS[entry[0]], crop:entry.slice(1)};
     const src = kind==='channels' ? state.images.channels[key]?.avatar : kind==='games' ? state.images.games[key]?.boxArt :
@@ -112,6 +115,9 @@ window.RecapView = function (state) {
     });
   }
   const uploader=t('Загрузить архив','Load archive'), save=t('Скачать итоги','Download recap');
+  const homeUrl=()=>'?lang='+state.lang+(state.importArt?'':'&images=0')+(window.RECAP_DEMO?'&import=1':'');
+  const demoUrl=()=>homeUrl()+'&demo=1';
+  const demoLink=()=>`<a class="choose demo-link" href="${esc(demoUrl())}">${icon('play')}${t('Посмотреть демо','View demo')}</a>`;
   const author='addefan', byline='made by '+author;
   const source=window.RECAP_SOURCE || 'https://github.com/Addefan/twitch-enhanced-recap';
   const repository=source.replace(/\/tree\/[a-f0-9]{40}$/i,'');
@@ -151,8 +157,9 @@ window.RecapView = function (state) {
   function intro() {
     return `<div class="profile" style="--chars:${Math.max(7,[...r.username].length)}">
       <div class="avatar">${visual('channels',r.username.toLowerCase(),r.username||'TV')}${star('big')}${star('little')}</div>
-      <h1>${stream && r.username ? channelLink(r.username.toLowerCase(),false,r.username) : esc(r.username || (stream?t('Стример','Streamer'):t('Зритель','Viewer')))}</h1>
+      <h1>${stream && r.username && !state.demo ? channelLink(r.username.toLowerCase(),false,r.username) : esc(r.username || (stream?t('Стример','Streamer'):t('Зритель','Viewer')))}</h1>
       <button class="period" data-act="settings" title="${t('Изменить период','Change dates')}">${icon('calendar')}${dates}${icon('down')}</button>
+      ${state.demo?`<small class="demo-note">${t('Данные вымышлены','Fictional data')}<span> · <a href="${esc(homeUrl())}">${t('Выйти из демо','Exit demo')}</a></span></small>`:''}
       ${r.isPreview || !state.options.includeVods ? `<small>${[r.isPreview?t('Период экспорта','Export period'):'',!state.options.includeVods?t('Только прямые эфиры','Live only'):''].filter(Boolean).join(' · ')}</small>`:''}
     </div>
     <div class="metrics">${values.map((v,i)=>`<section class="paper metric">${label(labels[i],['clock','calendar',stream?'live':'chat'][i])}${metricValue(v,i)}</section>`).join('')}</div>`;
@@ -164,6 +171,7 @@ window.RecapView = function (state) {
     if(!top.length) return '';
     return `<section class="paper favorites">${prop('glasses')}
       ${label(r.topStreamers.length?favorites:t('Любимые чаты','Top chats'))}
+      ${state.demo?`<p class="demo-hint">${t('Нажмите на аватарку, чтобы посмотреть статистику канала.','Select an avatar to see channel stats.')}</p>`:''}
       <div class="top" style="--count:${top.length}">
       ${top.map((s,i)=>`<div class="streamer">${detailButton(s)}
         <span class="face">${visual('channels',s.key,channel(s.key))}<b>${i+1}</b></span>
@@ -283,7 +291,8 @@ window.RecapView = function (state) {
   function footer() {
     return `<footer>
       <div><button class="white" data-act="save">${icon('download')}${save}</button>
-      <button class="outline" data-act="settings">${t('Настройки','Settings')}</button></div>
+      <button class="outline" data-act="settings">${t('Настройки','Settings')}</button>
+      ${state.demo?`<button class="outline" data-act="import">${icon('upload')}${t('Загрузить свой архив','Load your archive')}</button>`:''}</div>
       <div><button data-act="method">${t('Как считали','How we counted')}</button>
       <button data-act="how">${t('Где взять архив','How to export')}</button></div>
       ${credit}
@@ -299,14 +308,17 @@ window.RecapView = function (state) {
   }
   function fileBox() {
     return `<div class="filebox">
-      <button class="choose" data-act="browse">${icon('upload')}${uploader}</button>
+      <div class="entry-actions">
+        <button class="choose" data-act="browse">${icon('upload')}${uploader}</button>
+        ${!r?demoLink():''}
+      </div>
       <span>${t('или перетащите архив в окно','or drag your archive here')}</span>
       <label class="opt-in"><input type="checkbox" id="import-art" ${state.importArt?'checked':''}><span>${t('Загрузить изображения с Twitch','Load images from Twitch')}<small>${t('Twitch получит логины, категории и ID смайликов.','Twitch will receive logins, categories and emote IDs.')}</small></span></label>
       <small>${icon('lock')}${t('Архив остаётся в этом браузере','Your archive stays in this browser')}</small>
     </div>`;
   }
   function page() {
-    return `<div class="scene ${!r?'welcome':''}">${art()}${header()}
+    return `<div class="scene ${!r?'welcome':state.demo?'demo':''}">${art()}${header()}
     ${r?`<main class="content">${intro()}${stream?broadcast():r.daysVisited?channels()+categories()+rhythm()+chatClock()+records():`<section class="paper blank">${t('За этот период нет активности.','No activity in this period.')} <button class="more" data-act="settings">${t('Выбрать даты','Change dates')}</button></section>`}</main>${footer()}`:landing()}</div>`;
   }
   function frame(title,body) {
@@ -361,7 +373,7 @@ window.RecapView = function (state) {
       </select></label>
       <div class="date-row"><label>${t('С','From')}<input id="start-date" type="date" required value="${o.start}"></label>
       <label>${t('По','Through')}<input id="end-date" type="date" required value="${o.end}"></label></div>
-      <small>${t('В архиве есть события с ','Your archive includes events from ')}${day(w.dataStart)} ${t('по','to')} ${day(w.dataEnd)}.</small>
+      <small>${state.demo?t('Демо охватывает период с ','Sample data runs from '):t('В архиве есть события с ','Your archive includes events from ')}${day(w.dataStart)} ${t('по','to')} ${day(w.dataEnd)}.</small>
       ${r.available.watch?`<label class="check"><input id="include-vods" type="checkbox" ${o.includeVods?'checked':''}>${t('Учитывать записи трансляций','Include archived broadcasts')}</label>`:''}
       <label class="check"><input id="load-images" type="checkbox" ${state.online?'checked':''}>${t('Загрузить изображения с Twitch','Get images from Twitch')}</label>
       <small>${t('Для аватаров, обложек и смайликов браузер передаст Twitch логины, названия категорий и ID смайликов.','For avatars, covers and emotes, your browser will send Twitch the logins, category names and emote IDs.')}</small>
@@ -383,7 +395,7 @@ window.RecapView = function (state) {
         <li>${t('Выберите','Choose')} ${control(t('Пользовательск.','Custom'))}. ${t('Для итогов за год укажите период с','For an annual recap, select')} <b>${t('1 ноября','November 1')}</b> ${t('предыдущего года по','of the previous year through')} <b>${t('31 октября','October 31')}</b> ${t('выбранного года. Можно включить сразу несколько лет.','of the recap year. One export can cover several years.')}</li>
         <li>${t('Нажмите','Click')} ${control(t('Подтвердить','Confirm'))}, ${t('затем','then')} ${control(t('Запросить отчет (1)','Request Report (1)'))}.</li>
         <li>${t('Скачайте ZIP по ссылке из письма Twitch. Нажмите','Download the ZIP from the Twitch email. Click')} ${control(uploader)} ${t('и выберите файл без распаковки.','and select the ZIP without unzipping it.')}</li></ol>
-        <button class="primary" data-act="browse">${uploader}</button>`);
+        <div class="entry-actions"><button class="primary" data-act="browse">${uploader}</button>${!r?demoLink():''}</div>`);
       case 'method':return frame(t('Как считали','How we counted'),`<p>${dates}</p>
         ${activity?`<p>${t('Для графика чата и рекорда за час используем местное время из time_utc, если оно доступно. Иначе показываем часы из архива. Суммируем сообщения по дням недели и часам. Самые активные три часа могут пересекать полночь.','The chat chart and hourly record use local time converted from time_utc when available, otherwise the time in the export. We add up messages by weekday and hour. The busiest three hours can cross midnight.')}</p>`:''}
         <p>${t('Границы включены. Берём даты из столбцов day и time без перевода в другой часовой пояс. Для годовых итогов считаем с 1 ноября по 31 октября.','Both dates count. We use day and time as exported, without converting time zones. The annual view covers November 1 through October 31.')}</p>
@@ -397,5 +409,5 @@ window.RecapView = function (state) {
       case 'settings':return settings();
     }
   }
-  return {page,hydrate,detail,detailArt,rows,pop,rhythm,slotDetails,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName,byline,title};
+  return {page,hydrate,detail,detailArt,rows,pop,rhythm,slotDetails,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName,byline,title,homeUrl,demoUrl};
 };

@@ -16,7 +16,7 @@ const template = read('tools/page.html')
   .replace('<!-- styles -->',()=>'<style>'+css+'</style>');
 const props = Object.fromEntries(['twitch','controller','dice','glasses','heart','crown','keyboard','live'].map(name=>[name,uri('assets/art/'+name+'.png')]));
 const sources = [local('vendor/jszip.min'),local('vendor/papaparse.min'),local('js/parse'),local('js/images'),
-  script('window.ART='+JSON.stringify(props)+';')];
+  local('js/sample'),script('window.ART='+JSON.stringify(props)+';')];
 // Link each Pages build to its own sources, including when built in a fork.
 const {GITHUB_REPOSITORY:repo='',GITHUB_SHA:sha=''}=process.env;
 if (/^[\w-]+\/[\w.-]+$/.test(repo) && /^[a-f0-9]{40}$/.test(sha)) {
