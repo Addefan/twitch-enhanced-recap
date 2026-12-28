@@ -1,0 +1,17 @@
+# Twitch exports, local snapshots and generated personal cards
+*.zip
+*.csv
+*.pdf
+/index.html
+/cards/
+/assets/profile/
+/assets/js/demo-data.js
+/assets/js/personal.js
+/tools/build_demo.js
+/Twitch-Recap-*.png
+
+# Local environment
+.env
+.env.*
+node_modules/
+.DS_Store

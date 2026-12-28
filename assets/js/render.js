@@ -1,0 +1,283 @@
+// UI text, formatting and markup. Archive strings are always escaped before use.
+window.RecapView = function (state) {
+  const r = state.recap, en = state.lang === 'en', stream = state.tab === 'streamer';
+  const t = (ru,eng) => en ? eng : ru;
+  const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const locale = t('ru-RU','en-US');
+  const num = n=>new Intl.NumberFormat(locale,{useGrouping:'always',maximumFractionDigits:1}).format(n);
+  const day = (s,year=true) => new Date(s+'T00:00:00Z').toLocaleDateString(locale,{day:'numeric',month:'short',year:year?'numeric':undefined,timeZone:'UTC'}).replace(' г.','').replace('.','').replace('нояб','ноя').replace('сент','сен').replace('февр','фев');
+  const month = (s,short=false)=>new Date(s+'-01T00:00:00Z').toLocaleDateString(locale,{month:short?'short':'long',timeZone:'UTC'}).replace('.','').replace(/^./,c=>c.toUpperCase());
+  const duration = m => {
+    const n=Math.round(m), h=Math.floor(n/60), min=n%60;
+    return (h?num(h)+t(' ч','h'):'')+(h&&min?' ':'')+(min||!h?min+t(' мин','m'):'');
+  };
+  const chatUnit = n => en ? (n===1?'message':'messages') : ['сообщений','сообщение','сообщения'][n%100>=11 && n%100<=14?0:n%10===1?1:n%10>=2 && n%10<=4?2:0];
+  const chats = n => num(n)+' '+chatUnit(n);
+  const timeLabel = t('Часы просмотра','Hours watched'), msgLabel=t('Сообщения в чате','Chats sent');
+  const dates = r ? day(r.window.start)+' – '+day(r.window.end) : '';
+  const labels = stream ? [t('Время в эфире','Time live'),t('Дни в эфире','Days live'),t('Трансляции','Streams')] : [timeLabel,t('Дни на Twitch','Days visited'),msgLabel];
+  const values = !r?[]:stream ? [duration(r.broadcaster.minutes),num(r.broadcaster.days),num(r.broadcaster.sessions.length)] :
+    [r.available.watch?num(Math.round(r.hoursWatched)):'—',num(r.daysVisited),r.available.chat?num(r.chatsSent):'—'];
+  const paths = {
+    eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+    live:'<circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/>',
+    upload:'<path d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>',
+    download:'<path d="M12 3v12m-5-5 5 5 5-5M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/>',
+    calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18m-13 5h1m4 0h1"/>',
+    down:'<path d="m6 9 6 6 6-6"/>', next:'<path d="m9 6 6 6-6 6"/>', close:'<path d="m5 5 14 14m0-14L5 19"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6.7V12l3.5 2"/>',
+    chat:'<path d="M5 3.5h14A2.5 2.5 0 0 1 21.5 6v10A2.5 2.5 0 0 1 19 18.5h-7L7 22v-3.5H5A2.5 2.5 0 0 1 2.5 16V6A2.5 2.5 0 0 1 5 3.5Z"/><path d="M8 9h8m-8 4h5"/>',
+    search:'<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
+    back:'<path d="M4 12h16M4 12l7 7M4 12l7-7"/>',
+    lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/>'
+  };
+  const icon = key=>`<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${paths[key]}</svg>`;
+  const prop = (key,cl=key)=>`<img draggable="false" alt="" class="prop ${cl}" data-art="${key}">`;
+  const star = (cl='')=>`<svg class="shine ${cl}" aria-hidden="true" viewBox="0 0 100 100"><path d="M50 0Q52 47 100 50Q53 53 50 100Q47 53 0 50Q47 47 50 0Z" fill="white"/></svg>`;
+  const local = r && r.username.toLowerCase()===window.personalArt?.account ? window.personalArt : null;
+  function channel(key) { return state.images.channels[key]?.displayName || (local && Object.hasOwn(local.names,key) ? local.names[key] : key); }
+  function picture(kind,key) {
+    const entry = local?.[kind]?.[key];
+    if (Array.isArray(entry)) return {src:window.SHEETS[entry[0]], crop:entry.slice(1)};
+    const src = kind==='channels' ? state.images.channels[key]?.avatar : kind==='games' ? state.images.games[key]?.boxArt :
+      state.online ? RecapParse.emoteUrl(key) : '';
+    return src && /^https:\/\/static-cdn\.jtvnw\.net\//.test(src) ? {src}:null;
+  }
+  function visual(kind,key,name,index=0) {
+    const img = picture(kind,key);
+    if (!img && kind==='games') {
+      const item=['controller','dice','glasses','crown','keyboard'][index];
+      return '<span class="picture games offline" aria-hidden="true">'+prop(item,'tile')+'</span>';
+    }
+    const color = [...key].reduce((h,c)=>(h*31+c.codePointAt(0))%360,257);
+    return `<span class="picture ${kind}" ${kind==="emotes"&&key==="425618"&&img?.crop?"data-lul":""} style="--h:${color}" aria-hidden="true"><span>${esc(kind==='channels'?name.slice(0,2).toUpperCase():name)}</span>${img?`<canvas data-kind="${kind}" data-key="${esc(key)}"></canvas>`:''}</span>`;
+  }
+  // Draw subrectangles from the supplied share cards, or a full public CDN image.
+  const cache=state.bitmaps;
+  function bitmap(src) {
+    if (!cache.has(src)) cache.set(src,new Promise(resolve=>{
+      const im=new Image();
+      if(src.startsWith('https:')) im.crossOrigin='anonymous';
+      im.onload=()=>resolve(im); im.onerror=()=>resolve(null); im.src=src;
+    }));
+    return cache.get(src);
+  }
+  async function draw(ctx,kind,key,x,y,width,height) {
+    const pic=picture(kind,key);
+    if (!pic) return false;
+    const im=await bitmap(pic.src);
+    if(!im) return false;
+    ctx.drawImage(im,...(pic.crop||[0,0,im.naturalWidth,im.naturalHeight]),x,y,width,height);
+    return true;
+  }
+  function hydrate(root) {
+    root.querySelectorAll('img[data-art]').forEach(im=>im.src=ART[im.dataset.art]);
+    root.querySelectorAll('canvas[data-kind]').forEach(async canvas=>{
+      const {kind,key}=canvas.dataset;
+      canvas.width=300; canvas.height=kind==='games'?400:300;
+      if(await draw(canvas.getContext('2d'),kind,key,0,0,300,canvas.height)) canvas.previousElementSibling.hidden=true;
+    });
+  }
+  const uploader=t('Загрузить ZIP','Load ZIP'), save=t('Скачать итоги','Download recap');
+  function header() {
+    const dual=r?.broadcaster && (r.available.chat || r.available.watch);
+    return `<header>
+      <div class="brand"><img data-art="twitch" alt="Twitch"><span>Recap ${r?.recapYear || 2026}</span></div>
+      ${dual?`<nav class="tabs segment" aria-label="${t('Роль','Role')}">
+        <button data-act="viewer" aria-pressed="${!stream}">${icon('eye')}${t('Зритель','Viewer')}</button>
+        <button data-act="streamer" aria-pressed="${stream}">${icon('live')}${t('Стример','Streamer')}</button>
+      </nav>`:''}
+      <div class="actions">
+        <div class="segment lang"><button lang="ru" data-act="ru" aria-pressed="${!en}">RU</button><button lang="en" data-act="en" aria-pressed="${en}">EN</button></div>
+        ${r?`<button class="white upload" data-act="import" aria-label="${uploader}">${icon('upload')}<span>${uploader}</span></button>
+        <button class="circle" data-act="save" aria-label="${save}" title="${save}">${icon('download')}</button>`:''}
+      </div>
+    </header>`;
+  }
+  function art() {
+    return `<div class="stage" aria-hidden="true">${prop('dice')}${prop('controller')}
+      ${['a','b','c','d','e','f','g','h'].map(c=>star(c)).join('')}</div>`;
+  }
+  const label = (v,ic='')=>`<h2 class="label">${ic?icon(ic):''}${v}</h2>`;
+  function intro() {
+    return `<div class="profile" style="--chars:${Math.max(7,[...r.username].length)}">
+      <div class="avatar">${visual('channels',r.username.toLowerCase(),r.username||'TV')}${star('big')}${star('little')}</div>
+      <h1>${esc(r.username || (stream?t('Стример','Streamer'):t('Зритель','Viewer')))}</h1>
+      <button class="period" data-act="settings" title="${t('Изменить период','Change dates')}">${icon('calendar')}${dates}${icon('down')}</button>
+      ${r.isPreview || !state.options.includeVods ? `<small>${[r.isPreview?t('Период экспорта','Export period'):'',!state.options.includeVods?t('Только прямые эфиры','Live only'):''].filter(Boolean).join(' · ')}</small>`:''}
+    </div>
+    <div class="metrics">${values.map((v,i)=>`<section class="paper metric">${label(labels[i],['clock','calendar',stream?'live':'chat'][i])}<strong style="--length:${Math.max(v.length,5)}">${v}</strong></section>`).join('')}</div>`;
+  }
+  const favorites = t('Любимые стримеры','Top streamers');
+  const catLabel = t('Любимые категории','Top categories'), emoteLabel=t('Любимый смайлик','Top emote');
+  function channels() {
+    const top=r.topStreamers.length?r.topStreamers.slice(0,5):[...r.allChannels].sort((a,b)=>b.chats-a.chats).slice(0,5);
+    if(!top.length) return '';
+    return `<section class="paper favorites">${prop('glasses')}
+      ${label(r.topStreamers.length?favorites:t('Любимые чаты','Top chats'))}
+      <div class="top" style="--count:${top.length}">
+      ${top.map((s,i)=>`<button data-channel="${s.rank}" class="streamer">
+        <span class="face">${visual('channels',s.key,channel(s.key))}<b>${i+1}</b></span>
+        <span class="info"><strong>${esc(channel(s.key))}</strong>
+        <span class="amount">${icon('clock')}${r.available.watch?duration(s.minutes):'—'}</span>
+        <span class="amount">${icon('chat')}${r.available.chat?chats(s.chats):'—'}</span></span>
+      </button>`).join('')}</div>
+      <button class="more" data-act="all">${t('Все каналы','All channels')} (${num(r.allChannels.length)}) ${icon('next')}</button>
+    </section>`;
+  }
+  const emoteName = e=>e.name||t('Смайлик','Emote')+' #'+(e.id.startsWith('emotesv2_')?e.id.slice(9,15):e.id);
+  function categories() {
+    const e = r.topEmotes[0];
+    return `<div class="interests">
+      ${r.topCategories.length?`<section class="paper categories">${label(catLabel)}
+      <div class="covers">${r.topCategories.map((g,i)=>`<div>${visual('games',g.key,g.display,i)}
+      <strong>${esc(g.display)}</strong><span>${duration(g.minutes)} · ${num(100*g.share)}%</span></div>`).join('')}</div></section>`:''}
+      ${e?`<section class="paper favorite-emote">${label(emoteLabel)}
+      ${picture('emotes',e.id)?visual('emotes',e.id,emoteName(e)):prop('heart')}
+      <strong>${esc(emoteName(e))} × ${num(e.count)}</strong>
+      <button class="more" data-act="emotes">${t('Топ смайликов','Top emotes')} ${icon('next')}</button></section>`:''}
+    </div>`;
+  }
+  function rhythm() {
+    const series = r.windowDays>31 ? r.monthly : r.daily;
+    const selected = series[state.index];
+    const max = Math.max(1,...series.map(p=>p[state.metric]));
+    const barLabel = p=>p.key ? month(p.key)+' '+p.key.slice(0,4):day(p.date);
+    const details = p=>[r.available.watch && duration(p.minutes),r.available.chat && chats(p.chats)].filter(Boolean).join(' · ');
+    const point = p=>barLabel(p)+' · '+details(p);
+    return `<section class="paper rhythm">
+      ${label(r.windowDays>31?t('По месяцам','Month by month'):t('По дням','Day by day'))}
+      <div class="segment switch" ${r.available.watch && r.available.chat ? '' : 'hidden'}>
+        <button data-act="minutes" aria-pressed="${state.metric==='minutes'}">${t('Просмотры','Watch time')}</button>
+        <button data-act="chats" aria-pressed="${state.metric==='chats'}">${t('Чат','Chat')}</button>
+      </div>
+      <div class="plot"><div class="bars">
+        ${series.map((p,i)=>`<button data-point="${i}" aria-label="${point(p)}" aria-pressed="${state.index===i}">
+          <span style="--bar:${100*p[state.metric]/max}%"></span>
+          <small>${p.key?month(p.key,true):p.date.slice(-2)}</small></button>`).join('')}
+      </div></div>
+      <div class="month" aria-live="polite"><strong>${barLabel(selected)}</strong> ${details(selected)}
+      ${selected.leader ? `<div>${t('Больше всего смотрели','Most watched')} <b>${esc(channel(selected.leader))}</b> · ${duration(selected.leaderMinutes)}</div>`:''}</div>
+    </section>`;
+  }
+  function records() {
+    const st = r.longestStreak;
+    const chat = r.daily.reduce((a,b)=>a.chats>b.chats?a:b);
+    const facts = [
+      [t('Дней подряд на Twitch','Longest streak in days'),num(st.days),day(st.start,false)+' – '+day(st.end,false)],
+      r.minutesWatched && [t('В среднем за активный день','Per active day'),duration(r.avgMinutesPerActiveDay),t('Суммарно по всем каналам','Across all channels')],
+      chat.chats && [t('Больше всего сообщений за день','Most chats in one day'),num(chat.chats),day(chat.date)],
+      r.topChatChannel && [t('Самый активный чат','Most active chat'),esc(channel(r.topChatChannel.key)),chats(r.topChatChannel.chats)],
+      r.minutesWatched && [t('Рекорд по времени за день','Most hours in one day'),duration(r.busiestDay.minutes),day(r.busiestDay.date)+t(' · с учётом параллельных просмотров',' · includes simultaneous streams')],
+      r.channelsWatched && [t('Просмотрено каналов','Channels watched'),num(r.channelsWatched),t('Категорий','Categories')+' · '+num(r.categoriesWatched)]
+    ].filter(Boolean);
+    return `<section class="paper records">${prop('keyboard')}${label(t('Личные рекорды','Personal highlights'))}
+    <div class="facts">${facts.map(([k,v,d])=>`<div><span>${k}</span><strong>${v}</strong><small>${d}</small></div>`).join('')}</div></section>`;
+  }
+  function broadcast() {
+    const b=r.broadcaster, best=b.sessions.reduce((x,y)=>x.minutes>y.minutes?x:y);
+    return `<section class="paper broadcasts">${prop('live')}${label(t('Категории в эфире','Streamed categories'))}
+      <div class="ranklist">${b.categories.map(g=>`<div><span>${esc(g.display||t('Без категории','Uncategorized'))}</span><b>${duration(g.minutes)}</b><div style="width:${100*g.minutes/b.minutes}%"></div></div>`).join('')}</div>
+      </section><section class="paper"><div class="facts"><div>${t('Самый длинный эфир','Longest stream')}<strong>${duration(best.minutes)}</strong>${day(best.day)}</div>
+      <div>${t('Средняя длительность','Average length')}<strong>${duration(b.minutes/b.sessions.length)}</strong></div></div></section>`;
+  }
+  function footer() {
+    return `<footer>
+      <div><button class="white" data-act="save">${icon('download')}${save}</button>
+      <button class="outline" data-act="settings">${t('Настройки','Settings')}</button></div>
+      <div><button data-act="method">${t('Как считали','How we counted')}</button>
+      <button data-act="how">${t('Где взять архив','How to export')}</button></div>
+      <small>${t('Неофициальный проект','Unofficial fan project')} · #TwitchRecap</small>
+    </footer>`;
+  }
+  function landing() {
+    return `<main class="landing"><h1>${t('Ваш год на Twitch','Your year on Twitch')}</h1>
+      <p>${t('Откройте ZIP из Twitch, чтобы узнать, сколько времени вы провели на каждом канале и сколько сообщений отправили в чат.','Open your Twitch ZIP to see how much time you spent on each channel and how many messages you sent.')}</p>
+      ${fileBox()}
+      <button class="guide" data-act="how">${t('Где взять архив?','How do I get my ZIP?')}</button>
+      <small>${t('Неофициальный проект','Unofficial fan project')} · #TwitchRecap</small>
+    </main>`;
+  }
+  function fileBox() {
+    return `<div class="filebox">
+      <button class="choose" data-act="browse">${icon('upload')}${t('Выбрать ZIP','Choose ZIP')}</button>
+      <span>${t('или перетащите архив в окно','or drag your archive here')}</span>
+      <label class="opt-in"><input type="checkbox" id="import-art" ${state.importArt?'checked':''}><span>${t('Загрузить изображения с Twitch','Load images from Twitch')}<small>${t('Twitch получит логины, категории и ID смайликов.','Twitch will receive logins, categories and emote IDs.')}</small></span></label>
+      <small>${icon('lock')}${t('Архив остаётся в этом браузере','Your archive stays in this browser')}</small>
+    </div>`;
+  }
+  function page() {
+    return `<div class="scene ${!r?'welcome':''}">${art()}${header()}
+    ${r?`<main class="content">${intro()}${stream?broadcast():r.daysVisited?channels()+categories()+rhythm()+records():`<section class="paper blank">${t('За этот период нет активности.','No activity in this period.')} <button class="more" data-act="settings">${t('Выбрать даты','Change dates')}</button></section>`}</main>${footer()}`:landing()}</div>`;
+  }
+  function frame(title,body) {
+    return `<div class="dialog-header"><h2 id="modal-title">${title}</h2><button class="dismiss" data-act="close" aria-label="${t('Закрыть','Close')}">${icon('close')}</button></div>${body}`;
+  }
+  function detail(s,back) {
+    const stats=[
+      [timeLabel,r.available.watch?duration(s.minutes):'—'],[msgLabel,r.available.chat?num(s.chats):'—'],
+      [t('Дни просмотра','Days watched'),r.available.watch?num(s.days):'—'],
+      [t('Дни в чате','Days in chat'),r.available.chat?num(s.chatDays):'—']
+    ];
+    if(s.minutes) stats.push([t('Прямые эфиры','Live'),duration(s.liveMinutes)],[t('Записи','VODs'),duration(s.vodMinutes)],
+      [t('Доля просмотров','Watch time share'),num(s.share*100)+'%'],[t('Первый просмотр за период','First watch in period'),day(s.first)]);
+    return frame(esc(channel(s.key)),`<div class="detail">${visual('channels',s.key,channel(s.key))}${s.topGame?`<b>${esc(s.topGame)}</b>`:''}</div>
+      <dl>${stats.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
+      ${back?`<button data-act="back" class="more">${icon('back')}${t('Все каналы','All channels')}</button>`:''}`);
+  }
+  function directory() {
+    return frame(t('Все каналы','All channels'),`<div class="tools">
+      <label>${icon('search')}<input type="search" id="search" autofocus value="${esc(state.query)}" placeholder="${t('Найти канал','Find a channel')}" aria-label="${t('Найти канал','Find a channel')}"></label>
+      <select id="sort" aria-label="${t('Сортировка','Sort by')}">
+      ${[['minutes',t('По времени','Watch time')],['chats',t('По сообщениям','Messages')],['days',t('По дням','Days watched')]].map(([k,v])=>`<option value="${k}" ${state.sort===k?'selected':''}>${v}</option>`).join('')}</select></div>
+      <div class="list-head"><span>#</span><span>${t('Канал','Channel')}</span><span>${t('Время','Time')}</span><span>${t('Сообщения','Messages')}</span><span>${t('Дни','Days')}</span></div>
+      <div id="rows"></div>`);
+  }
+  function rows() {
+    const query=state.query.trim().toLowerCase();
+    const sorted=[...r.allChannels].sort((a,b)=>b[state.sort]-a[state.sort]||a.rank-b.rank);
+    const list=sorted.map((s,i)=>s.key.includes(query)||channel(s.key).toLowerCase().includes(query)?
+      `<button data-channel="${s.rank}"><span>${i+1}</span><b>${esc(channel(s.key))}</b><span>${r.available.watch?duration(s.minutes):'—'}</span><span>${r.available.chat?num(s.chats):'—'}</span><span>${r.available.watch?s.days:'—'}</span></button>`:'').join('');
+    return list||`<p>${t('Канал не найден','No matches')}</p>`;
+  }
+  function settings() {
+    const o=state.options, w=state.info;
+    return frame(t('Настройки итогов','Recap settings'),`<form id="settings">
+      <label>${t('Период','Date range')}<select id="window-mode">
+      ${[['official','Recap '+w.official.year],['preview',t('Весь архив','Full export')],['custom',t('Свои даты','Custom dates')]].map(([k,v])=>`<option value="${k}" ${o.mode===k?'selected':''}>${v}</option>`).join('')}
+      </select></label>
+      <div class="date-row"><label>${t('С','From')}<input id="start-date" type="date" required value="${o.start}"></label>
+      <label>${t('По','Through')}<input id="end-date" type="date" required value="${o.end}"></label></div>
+      <small>${t('В архиве есть события с ','Your archive includes events from ')}${day(w.dataStart)} ${t('по','to')} ${day(w.dataEnd)}.</small>
+      ${r.available.watch?`<label class="check"><input id="include-vods" type="checkbox" ${o.includeVods?'checked':''}>${t('Учитывать записи трансляций','Include archived broadcasts')}</label>`:''}
+      <label class="check"><input id="load-images" type="checkbox" ${state.online?'checked':''}>${t('Загрузить изображения с Twitch','Get images from Twitch')}</label>
+      <small>${t('Для аватаров, обложек и смайликов браузер передаст Twitch логины, названия категорий и ID смайликов.','For avatars, covers and emotes, your browser will send Twitch the logins, category names and emote IDs.')}</small>
+      <p role="alert" id="invalid"></p><button class="primary" type="submit">${t('Применить','Apply')}</button>
+      </form>`);
+  }
+  function pop(type) {
+    const how=t('Где взять архив','How to export');
+    const control=name=>`<b>${en?name:'«'+name+'»'}</b>`;
+    switch(type) {
+      case 'import': return frame(t('Открыть архив Twitch','Open your Twitch export'),fileBox()+`<button data-act="how" class="guide">${how}</button>`);
+      case 'how': return frame(how,`<ol>
+        <li>${t('Откройте','Open')} <a href="https://www.twitch.tv/settings/security" target="_blank" rel="noopener noreferrer">${t('настройки безопасности Twitch','Security and Privacy on Twitch')}</a> ${t('и выберите','and select')} ${control(t('Загрузить копию ваших персональных данных','Download a Copy of Your Personal Data'))}.</li>
+        <li>${t('Отметьте только','Check only')} ${control(t('История просмотров и чата','Viewing and Chat History'))} ${t('и нажмите','and click')} ${control(t('Далее','Next'))}. ${t('Просмотры записей уже входят в этот пункт.','This includes VOD viewing activity.')}</li>
+        <li>${t('Выберите','Choose')} ${control(t('Пользовательск.','Custom'))} ${t('и укажите в календаре период с','and use the calendar to select')} <b>${t('1 ноября 2025','November 1, 2025')}</b> ${t('по','through')} <b>${t('31 октября 2026','October 31, 2026')}</b>.</li>
+        <li>${t('Нажмите','Click')} ${control(t('Подтвердить','Confirm'))}, ${t('затем','then')} ${control(t('Запросить отчет (1)','Request Report (1)'))}.</li>
+        <li>${t('Скачайте ZIP по ссылке из письма Twitch. Нажмите','Download the ZIP from the Twitch email. Click')} ${control(uploader)} ${t('и выберите файл без распаковки.','and select the ZIP without unzipping it.')}</li></ol>
+        <button class="primary" data-act="browse">${uploader}</button>`);
+      case 'method':return frame(t('Как считали','How we counted'),`<p>${dates}</p>
+        <p>${t('Границы включены. Берём даты из столбцов day и time без перевода в другой часовой пояс. Для годовых итогов считаем с 1 ноября по 31 октября.','Both dates count. We use day and time as exported, without converting time zones. The annual view covers November 1 through October 31.')}</p>
+        <p>${t('Суммируем минуты прямых эфиров и, если отмечено в настройках, их записей. Одновременные просмотры складываются. Вверху округляем до целых часов.','We sum minutes of live streams and optional archived broadcasts. Simultaneous streams count separately. The headline rounds to whole hours.')}</p>
+        <p>${t('Считаем непустые сообщения один раз по msg_id. При дублях берём канал, где id в тегах совпадает с msg_id. День засчитывается за просмотр, чат или открытие страницы. Прочерк означает, что в ZIP нет нужного файла.','Each nonempty message counts once per msg_id. For duplicates we prefer the channel where the tag id matches msg_id. Watching, chatting or opening a page counts as a visit. A dash means that file is missing.')}</p>
+        ${r.broadcaster?`<p>${t('Длительность эфира оцениваем по приросту счётчика minutes_broadcast. Сброс счётчика или длинный перерыв считаем началом нового эфира.','We estimate time live from increments in minutes_broadcast. Counter resets and long gaps mark new streams.')}</p>`:''}`);
+      case 'emotes':return frame(t('Топ смайликов','Top emotes'),`<div class="emote-list">${r.topEmotes.map(e=>`<div>${picture('emotes',e.id)?visual('emotes',e.id,emoteName(e)):''}${esc(emoteName(e))}<b>× ${num(e.count)}</b></div>`).join('')}</div>`);
+      case 'save':return frame(save,`<div id="preview">${t('Готовим карточку…','Drawing your card…')}</div><div class="save-actions"><a class="primary" id="download" aria-disabled="true">${icon('download')} PNG</a><button class="more" data-act="pdf">${t('Печать / PDF','Print / PDF')}</button></div>`);
+      case 'error':return frame(t('Не удалось открыть ZIP','Couldn’t open ZIP'),`<p>${t('Выберите архив Twitch с файлом minute_watched.csv, chat_messages.csv или minute_broadcast.csv. Проверьте, что в нём есть записи с датами.','Choose a Twitch ZIP containing dated records in minute_watched.csv, chat_messages.csv or minute_broadcast.csv.')}</p><button class="primary" data-act="browse">${uploader}</button>`);
+      case 'all':return directory();
+      case 'settings':return settings();
+    }
+  }
+  return {page,hydrate,detail,rows,pop,rhythm,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName};
+};

@@ -1,0 +1,21 @@
+// Bundle the portable page with an explicit list of assets.
+// Inline images also keep canvases exportable when opening directly via file://.
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const read = file=>fs.readFileSync(path.join(root,file),'utf8');
+const uri = (file,type='image/png')=>'data:'+type+';base64,'+fs.readFileSync(path.join(root,file)).toString('base64');
+const script = src=>'<script>\n'+src.replace(/<\/script/gi,'<\\/script')+'\n</script>';
+const local = file=>script(read('assets/'+file+'.js'));
+const css = read('assets/fonts/font.css') + read('assets/css/style.css').replace(
+  /\.\.\/fonts\/([\w-]+.woff2)/g,(_,name)=>uri('assets/fonts/'+name,'font/woff2'));
+const template = read('tools/page.html').replace('<!-- styles -->',()=>'<style>'+css+'</style>');
+const props = Object.fromEntries(['twitch','controller','dice','glasses','heart','crown','keyboard','live'].map(name=>[name,uri('assets/art/'+name+'.png')]));
+const sources = [local('vendor/jszip.min'),local('vendor/papaparse.min'),local('js/parse'),local('js/images'),
+  script('window.ART='+JSON.stringify(props)+';')];
+sources.push(local('js/render'),local('js/poster'),local('js/app'));
+const html = template.replace('<!-- scripts -->',()=>sources.join('\n'))+
+ '\n<!-- Instrument Sans license\n'+read('assets/fonts/OFL.txt')+'\n-->';
+const dest='Twitch-Recap.html';
+fs.writeFileSync(path.join(root,dest),html);
+console.log(dest, Math.round(html.length/1024)+' KiB');

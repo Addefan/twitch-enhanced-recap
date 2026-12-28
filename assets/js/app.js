@@ -1,0 +1,205 @@
+(() => {
+  'use strict';
+  const $ = sel=>document.querySelector(sel);
+  const app=$('#app'), modal=$('#modal'), fileInput=$('#file-input'), loading=$('#loading');
+  const params=new URLSearchParams(location.search);
+  let pref;
+  try {pref=localStorage.getItem('recap-language');} catch {}
+  const state={
+    lang:(params.get('lang')||pref)==='en'?'en':'ru',tab:'viewer',recap:null,raw:null,
+    images:{channels:{},games:{}},online:false,importArt:true,bitmaps:new Map(),metric:'minutes'
+  };
+  let view, prevFocus, panel, scroll=0, revision=0, posterURL;
+  const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  function render(focus) {
+    document.documentElement.lang=state.lang;
+    document.title='Twitch Recap '+(state.recap?.recapYear||2026)+(state.recap?.username?' · '+state.recap.username:'');
+    view=RecapView(state);
+    app.innerHTML=view.page();
+    view.hydrate(app);
+    $('#drop').textContent=view.t('Отпустите ZIP здесь','Drop ZIP here');
+    if(focus) app.querySelector(focus)?.focus({preventScroll:true});
+  }
+  function selectPeak() {
+    const r=state.recap, items=r.windowDays>31?r.monthly:r.daily;
+    state.index=items.reduce((best,p,i)=>p[state.metric]>items[best][state.metric]?i:best,0);
+  }
+  function update(data,info,options,online) {
+    const recap=RecapParse.computeRecap(data,options);
+    const newFile=data!==state.raw;
+    if(newFile || !online) {
+      state.images={channels:{},games:{}};
+      state.bitmaps.clear();
+    }
+    Object.assign(state,{raw:data,info,options,recap,online,metric:recap.minutesWatched?'minutes':'chats'});
+    if(newFile || !recap.broadcaster) state.tab='viewer';
+    if(recap.broadcaster && !recap.available.watch && !recap.available.chat) state.tab='streamer';
+    selectPeak();
+    render();
+    const token=++revision;
+    if(!online) return;
+    RecapImages.fetchAll({
+      user:recap.username,cache:false, retries:1,
+      channels:recap.topStreamers.map(s=>({key:s.key,login:s.key})),
+      games:recap.topCategories.map(g=>({key:g.key,name:g.display}))
+    }).then(images=>{
+      if(token!==revision)return;
+      state.images=images;
+      render();
+    });
+  }
+  function start(data,online=false) {
+    const info=RecapParse.detectWindow(data);
+    if(!info.dataStart || !info.official) throw Error('Empty export');
+    update(data,info,{start:info.start,end:info.end,includeVods:true,mode:info.mode},online);
+  }
+  function close() {
+    if(modal.open) modal.close();
+    panel=null;
+    if(posterURL){URL.revokeObjectURL(posterURL);posterURL=null;}
+    modal.innerHTML='';
+    if(prevFocus?.isConnected) prevFocus.focus({preventScroll:true});
+  }
+  function list() {
+    $('#rows').innerHTML=view.rows();
+    $('#rows').scrollTop=scroll;
+  }
+  function dates() {
+    const mode=$('#window-mode').value;
+    const {info:w,options:o}=state;
+    const bounds=mode==='official'?w.official:mode==='preview'?{start:w.dataStart,end:w.dataEnd}:o;
+    for(const k of ['start','end']){
+      const el=$('#'+k+'-date');
+      el.disabled=mode!=='custom'; el.value=bounds[k];
+    }
+  }
+  function open(type,rank) {
+    if(!modal.open) prevFocus=document.activeElement;
+    const back=panel==='all';
+    if(back) scroll=$('#rows').scrollTop;
+    panel=type;
+    modal.dataset.panel=type;
+    modal.innerHTML=rank ? view.detail(state.recap.allChannels[rank-1],back):view.pop(type);
+    view.hydrate(modal);
+    if(type==='settings') dates();
+    if(type==='all') list();
+    if(!modal.open) modal.showModal();
+    modal.scrollTop=0;
+    (modal.querySelector('[autofocus]')||modal.querySelector('.dismiss')).focus({preventScroll:true});
+    if(type==='save'){
+      const preview=$('#preview');
+      window.makePoster(state,view).then(canvas=>{
+        if(!preview.isConnected)return;
+        canvas.toBlob(blob=>{
+          if(!preview.isConnected)return;
+          if(!blob){preview.textContent=view.t('Выберите PDF','Choose PDF');return;}
+          posterURL=URL.createObjectURL(blob);
+          const img=new Image();
+          img.src=posterURL;
+          img.alt=view.t('Карточка итогов','Recap card');
+          preview.replaceChildren(img);
+          const link=$('#download');
+          link.href=posterURL;
+          link.download='Twitch-Recap-'+state.recap.recapYear+'-'+state.tab+'-'+state.lang+'.png';
+          link.removeAttribute('aria-disabled');
+        },'image/png');
+      }).catch(()=>preview.textContent=view.t('Не удалось создать PNG. Сохраните страницу в PDF.','PNG unavailable. Use Print / PDF.'));
+    }
+  }
+  async function load(file) {
+    if(!file || !loading.hidden)return;
+    const online=$('#import-art')?.checked ?? state.importArt;
+    close();
+    loading.hidden=false;
+    const t=view.t;
+    function progress({pct}) {
+      $('#loading-step').textContent=pct<12?t('Открываем архив…','Opening ZIP…'):pct<34?t('Считаем минуты…','Counting minutes…'):
+        pct<64?t('Считаем сообщения…','Counting messages…'):t('Собираем итоги…','Building your recap…');
+      $('progress').value=pct;
+    }
+    progress({pct:0});
+    try{
+      await frame();
+      const raw=await RecapParse.parseZip(await file.arrayBuffer(),{JSZip,Papa},progress);
+      await frame();
+      start(raw,online);
+      window.scrollTo(0,0);
+    }catch{open('error');}
+    finally{loading.hidden=true;fileInput.value='';}
+  }
+  function point(index) {
+    state.index=index;
+    const region=$('.rhythm');
+    const template=document.createElement('template');
+    template.innerHTML=view.rhythm();
+    region.querySelector('.month').innerHTML=template.content.querySelector('.month').innerHTML;
+    region.querySelectorAll('[data-point]').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
+  }
+  document.addEventListener('click',e=>{
+    if(e.target===modal) {
+      const b=modal.getBoundingClientRect();
+      if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom) close();
+      return;
+    }
+    const el=e.target.closest('button');
+    if(!el)return;
+    if(el.dataset.channel)return open('detail',Number(el.dataset.channel));
+    if(el.dataset.point!=null)return point(+el.dataset.point);
+    const action=el.dataset.act;
+    if(!action)return;
+    switch(action) {
+      case 'ru': case 'en':
+        state.lang=action;
+        try{localStorage.setItem('recap-language',action);}catch{}
+        return render('[data-act="'+action+'"]');
+      case 'viewer':case 'streamer':
+        state.tab=action;
+        return render('[data-act="'+action+'"]');
+      case 'minutes':case 'chats':
+        state.metric=action;
+        selectPeak();
+        $('.rhythm').outerHTML=view.rhythm();
+        $('[data-act="'+action+'"]').focus({preventScroll:true});
+        return;
+      case 'all':
+        state.query='';state.sort=state.recap.minutesWatched?'minutes':'chats';scroll=0;
+        return open('all');
+      case 'back':return open('all');
+      case 'close':return close();
+      case 'browse':return fileInput.click();
+      case 'pdf':close();window.print();return;
+      default:return open(action);
+    }
+  });
+  modal.addEventListener('cancel',e=>{e.preventDefault();close();});
+  modal.addEventListener('input',e=>{
+    if(e.target.id==='search'){state.query=e.target.value;scroll=0;list();}
+  });
+  modal.addEventListener('change',e=>{
+    if(e.target.id==='window-mode')dates();
+    if(e.target.id==='sort'){state.sort=e.target.value;scroll=0;list();}
+  });
+  modal.addEventListener('submit',e=>{
+    e.preventDefault();
+    const options={mode:$('#window-mode').value,start:$('#start-date').value,end:$('#end-date').value,includeVods:$('#include-vods')?.checked??true};
+    if(options.start>options.end||RecapParse.diffDays(options.start,options.end)>36525){
+      $('#invalid').textContent=view.t('Проверьте начало и конец периода.','Check the start and end dates.');return;
+    }
+    const online=$('#load-images').checked;
+    state.importArt=online;
+    close();update(state.raw,state.info,options,online);window.scrollTo(0,0);
+  });
+  document.addEventListener('change',e=>{
+    if(e.target.id==='import-art') state.importArt=e.target.checked;
+  });
+  fileInput.addEventListener('change',()=>load(fileInput.files[0]));
+  window.addEventListener('dragover',e=>{
+    if(e.dataTransfer.types.includes('Files')){e.preventDefault();$('#drop').hidden=false;}
+  });
+  window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#drop').hidden=true;});
+  window.addEventListener('drop',e=>{
+    e.preventDefault();$('#drop').hidden=true;load(e.dataTransfer.files[0]);
+  });
+  if(window.RECAP_DEMO && !params.has('import')) start(personalData(RECAP_DEMO));
+  else render();
+})();
