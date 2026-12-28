@@ -3,16 +3,21 @@
   const $ = sel=>document.querySelector(sel);
   const app=$('#app'), modal=$('#modal'), fileInput=$('#file-input'), loading=$('#loading');
   const params=new URLSearchParams(location.search);
-  let pref;
-  try {pref=localStorage.getItem('recap-language');} catch {}
+  function preference(key) {
+    try {return localStorage.getItem('recap-'+key);} catch {}
+  }
   const state={
-    lang:(params.get('lang')||pref)==='en'?'en':'ru',tab:'viewer',recap:null,raw:null,
+    lang:(params.get('lang')||preference('language'))==='en'?'en':'ru',tab:'viewer',recap:null,raw:null,
+    theme:preference('theme')==='pink'?'pink':'blue',
     images:{channels:{},games:{}},online:false,importArt:true,bitmaps:new Map(),metric:'minutes'
   };
-  let view, prevFocus, panel, scroll=0, revision=0, posterURL;
+  let view, prevFocus, panel, detailRank, scroll=0, revision=0, posterURL;
+  const requested=new Set();
   const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   function render(focus) {
     document.documentElement.lang=state.lang;
+    document.documentElement.dataset.theme=state.theme;
+    $('meta[name="theme-color"]').content=state.theme==='pink'?'#7105b2':'#00159d';
     view=RecapView(state);
     document.title='Twitch '+view.title+(state.recap?.username?' · '+state.recap.username:'');
     app.innerHTML=view.page();
@@ -36,16 +41,38 @@
     if(recap.broadcaster && !recap.daysVisited) state.tab='streamer';
     selectPeak();
     render();
-    const token=++revision;
+    ++revision;
+    requested.clear();
     if(!online) return;
-    RecapImages.fetchAll({
-      user:recap.username,cache:false, retries:1,
-      channels:recap.topStreamers.map(s=>({key:s.key,login:s.key})),
-      games:recap.topCategories.map(g=>({key:g.key,name:g.display}))
-    }).then(images=>{
+    const games=[...recap.topCategories,...(recap.broadcaster?.categories.slice(0,10)||[])];
+    loadArt(recap.topStreamers,games,true);
+  }
+  function loadArt(channels,games,initial=false) {
+    const token=revision;
+    const user=initial?state.recap.username:'';
+    function missing(type,key) {
+      if(!key || requested.has(type+key)) return false;
+      requested.add(type+key);
+      return true;
+    }
+    channels=channels.filter(s=>missing('u:',s.key)).map(s=>({key:s.key,login:s.key}));
+    games=games.filter(g=>missing('g:',g.key)).map(g=>({key:g.key,name:g.display}));
+    if(!channels.length && !games.length && !user) return;
+    RecapImages.fetchAll({user,channels,games,cache:false,retries:1}).then(images=>{
       if(token!==revision)return;
-      state.images=images;
-      render();
+      Object.assign(state.images.channels,images.channels);
+      Object.assign(state.images.games,images.games);
+      if(initial) render();
+      if(panel==='detail') {
+        const s=state.recap.allChannels[detailRank-1];
+        if(!images.channels[s.key] && !images.games[s.topGameKey]) return;
+        const detail=$('.detail'), focused=detail.contains(document.activeElement);
+        const name=$('#modal-title a');
+        if(name) name.firstChild.textContent=view.channel(s.key);
+        detail.innerHTML=view.detailArt(s);
+        view.hydrate(detail);
+        if(focused) detail.querySelector('a')?.focus({preventScroll:true});
+      }
     });
   }
   function start(data,online=false) {
@@ -62,7 +89,7 @@
   }
   function list() {
     $('#rows').innerHTML=view.rows();
-    $('#rows').scrollTop=scroll;
+    $('.channel-list').scrollTop=scroll;
   }
   function dates() {
     const mode=$('#window-mode').value;
@@ -77,11 +104,14 @@
   function open(type,rank) {
     if(!modal.open) prevFocus=document.activeElement;
     const back=panel==='all';
-    if(back) scroll=$('#rows').scrollTop;
+    if(back) scroll=$('.channel-list').scrollTop;
     panel=type;
     modal.dataset.panel=type;
-    modal.innerHTML=rank ? view.detail(state.recap.allChannels[rank-1],back):view.pop(type);
+    const channel=rank && state.recap.allChannels[rank-1];
+    detailRank=rank;
+    modal.innerHTML=channel ? view.detail(channel,back):view.pop(type);
     view.hydrate(modal);
+    if(channel && state.online) loadArt([channel],[{key:channel.topGameKey,display:channel.topGame}]);
     if(type==='settings') dates();
     if(type==='all') list();
     if(!modal.open) modal.showModal();
@@ -181,6 +211,10 @@
     const action=el.dataset.act;
     if(!action)return;
     switch(action) {
+      case 'theme':
+        state.theme=state.theme==='blue'?'pink':'blue';
+        try{localStorage.setItem('recap-theme',state.theme);}catch{}
+        return render('[data-act="theme"]');
       case 'ru': case 'en':
         state.lang=action;
         try{localStorage.setItem('recap-language',action);}catch{}

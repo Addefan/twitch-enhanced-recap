@@ -99,9 +99,57 @@ test('project credit stays separate from the viewer name in both languages',asyn
 test('single-file builder excludes personal fixtures',()=>{
   const html=require('../tools/build.js');
   assert.match(html,/<title>Twitch Recap<\/title>/);
-  assert.match(html,/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml;base64,/);
+  for (const size of [16,32]) {
+    const png=require('node:fs').readFileSync(require.resolve(`../assets/art/favicon-${size}.png`),'base64');
+    assert.ok(html.includes(`<link rel="icon" type="image/png" sizes="${size}x${size}" href="data:image/png;base64,${png}">`));
+  }
   assert.doesNotMatch(html,/\b(?:src|href)="(?:\.\.\/)?assets\//);
   assert.doesNotMatch(html,/window\.RECAP_DEMO\s*=|window\.SHEETS\s*=|window\.personalArt\s*=|window\.personalData\s*=/i);
+});
+
+test('both themes work independently of language and role, including before import',async()=>{
+  const data=await archive({
+    minute_broadcast:'time,minutes_broadcast,game\n2025-01-03 14:00:00,507,Music',
+    minute_watched:'day,channel_name,minutes_watched_unadjusted,content_mode,game_name\n2025-01-03,alpha,50,live,Music'
+  });
+  const info=parse.detectWindow(data), recap=parse.computeRecap(data,info);
+  for(const lang of ['ru','en']) for(const theme of [undefined,'blue','pink']) {
+    for(const tab of ['viewer','streamer',null]) {
+      const state={recap:tab?recap:null,info,options:{includeVods:true},images:{channels:{},games:{}},index:0,metric:'minutes',lang,tab,theme};
+      const view=RecapView(state), html=view.page();
+      assert.ok(html.includes('role="switch" aria-checked="'+(theme==='pink')+'"'));
+      if(tab==='streamer') {
+        assert.equal(view.values[0],lang==='ru'?'8 ч 27 мин':'8h 27m');
+        assert.ok(html.includes('class="airtime" style="--digits:3"'));
+        assert.match(html,/directory\/category\/music/);
+      }
+    }
+  }
+});
+
+test('channel and category links are separate from detail buttons, with a channel-specific category total',async()=>{
+  const data=await archive({
+    minute_watched:'day,channel_name,minutes_watched_unadjusted,content_mode,game_name\n2025-01-01,alpha,120,live,Just Chatting\n2025-01-02,alpha,30,vod,Just Chatting\n2025-01-03,alpha,50,live,Chess\n2025-01-03,beta,5,live,Just Chatting',
+    chat_messages:'time,channel,body,msg_id\n2025-01-03 10:00:00,gamma,test,1'
+  });
+  const info=parse.detectWindow(data), recap=parse.computeRecap(data,info);
+  const a=recap.allChannels[0];
+  assert.equal(a.topGameMinutes,150);
+  assert.equal(parse.computeRecap(data,{...info,includeVods:false}).allChannels[0].topGameMinutes,120);
+  const state={recap,info,options:{includeVods:true},images:{channels:{alpha:{displayName:'Alpha'}},games:{}},index:0,metric:'minutes',sort:'days',query:''};
+  const view=RecapView(state);
+  for(const html of [view.rows(),view.detail(a,true),view.page()]) {
+    assert.match(html,/href="https:\/\/www\.twitch\.tv\/alpha" target="_blank" rel="noopener noreferrer"[^>]*>Alpha/);
+    assert.doesNotMatch(html,/<button[^>]*data-channel[^>]*>[^<]*<a/);
+  }
+  assert.match(view.page(),/directory\/category\/just-chatting/);
+  assert.match(view.detail(a,true),/2 ч 30 мин · 75%/);
+  assert.doesNotMatch(view.detail(recap.allChannels[2],true),/class="game-info"|directory\/category|NaN/);
+  state.images.games['just chatting']={slug:'canonical-slug',boxArt:'https://static-cdn.jtvnw.net/example.png'};
+  const detail=view.detail(a,false);
+  assert.match(detail,/directory\/category\/canonical-slug/);
+  assert.match(detail,/canvas data-kind="games" data-key="just chatting"/);
+  assert.doesNotMatch(view.detail({...a,key:'bad" onclick="alert(1)'},false),/ onclick="/);
 });
 
 test('Twitch emotes play as native images in both the highlight and the list',async()=>{

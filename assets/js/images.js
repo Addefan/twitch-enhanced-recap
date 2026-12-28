@@ -19,7 +19,7 @@
 
   var GQL_URL = 'https://gql.twitch.tv/gql';
   var CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
-  var CACHE_KEY = 'twitch-recap:art:v1';
+  var CACHE_KEY = 'twitch-recap:art:v2';
   var CACHE_TTL = 14 * 24 * 60 * 60 * 1000;
   // Twitch GQL allows at most 15 root field aliases per request.
   var BATCH_SIZE = 12;
@@ -66,6 +66,7 @@
       displayName: value.displayName || '',
       avatar: value.avatar || '',
       boxArt: value.boxArt || '',
+      slug: value.slug || '',
       ts: Date.now()
     };
   }
@@ -82,7 +83,7 @@
       } else {
         lines.push(
           '  ' + alias + ': game(name: ' + JSON.stringify(item.name) + ') {' +
-          ' name displayName boxArtURL(width: 285, height: 380) }'
+          ' name displayName slug boxArtURL(width: 285, height: 380) }'
         );
       }
     });
@@ -132,6 +133,7 @@
           } else {
             result.games[item.key] = {
               displayName: node.displayName || node.name || item.name,
+              slug: node.slug || '',
               boxArt: isTwitchCdn(node.boxArtURL) ? node.boxArtURL : ''
             };
           }
@@ -214,6 +216,7 @@
       if (hit) {
         out.games[key] = {
           displayName: hit.displayName || game.name || key,
+          slug: hit.slug || '',
           boxArt: hit.boxArt || ''
         };
         return;

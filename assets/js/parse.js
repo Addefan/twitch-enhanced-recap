@@ -794,7 +794,8 @@
         last: c.last,
         share: totalMinutes ? c.minutes / totalMinutes : 0,
         topGame: game.key ? gameDisplay(game.key) : '',
-        topGameKey: game.key
+        topGameKey: game.key,
+        topGameMinutes: game.value
       };
     });
 

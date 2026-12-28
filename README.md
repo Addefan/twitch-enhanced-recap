@@ -14,8 +14,10 @@ See how much time you spent watching each streamer and how many messages you sen
 
 ## Explore your recap
 
+- Use the two color swatches in the header to switch between blue and green (the default) and pink. The choice applies to both tabs and to PNG and PDF exports.
 - Click the dates below your name to pick a recap year, the full export or a custom range. A year appears if it has at least one dated event. For partial years, only the activity in your archive counts.
-- Select a streamer to see live and recorded viewing time, days watched, days in chat, your top category, your longest streak of viewing days and the channel’s share of your messages. **All channels** includes channels where you only chatted.
+- Click a streamer's avatar or stats to see live and recorded viewing time, days watched, days in chat, your longest viewing streak and the channel’s share of your messages. The top category shows how much of your time on that channel you spent watching it. **All channels** includes channels where you only chatted.
+- Click a streamer’s name or a category cover or title to open it on Twitch in a new tab.
 - In **Chat activity by hour**, select a weekday and hour to see how many messages you sent and which channel received the most. You can also use the arrow keys. The summary shows your busiest three consecutive hours across the whole period.
 - Select a bar to see the leading channel, watch time and messages for that month. Ranges of up to 31 days show daily totals.
 - Open **Top emotes** to see how often you used each Twitch emote. Animated emotes play on the page. PNG and PDF exports show still images.
@@ -23,7 +25,7 @@ See how much time you spent watching each streamer and how many messages you sen
 
 ## Privacy
 
-The page reads the archive in your browser. The ZIP and message text stay on your device. **Load images from Twitch** is on by default. To fetch avatars, covers and emotes, the browser sends Twitch logins, category names and emote IDs. Uncheck the option before importing to skip those requests. Only your language preference is saved between visits.
+The page reads the archive in your browser. The ZIP and message text stay on your device. **Load images from Twitch** is on by default. To fetch avatars, covers and emotes, the browser sends Twitch logins, category names and emote IDs. Uncheck the option before importing to skip those requests. Only your language and theme preferences are saved between visits.
 
 ## How totals are calculated
 
