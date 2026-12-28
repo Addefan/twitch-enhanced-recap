@@ -528,3 +528,12 @@ dd {font-size:23px;font-weight:620;margin:3px 0}
   .profile h1 {font-size:min(43px,calc(73vw / var(--chars)))}
   .metric strong {margin:auto 0}
 }
+@media(min-width:951px) and (max-width:1100px) {
+  header:has(.tabs) .upload span {display:none}
+  header:has(.tabs) .upload {width:42px}
+}
+@media(max-width:560px) {
+  .scene:not(.welcome) .brand span {max-width:25vw;text-wrap:balance;white-space:normal;text-align:center}
+}
+.bars:has(button:nth-child(13)) button {min-width:max-content}
+.bars small {white-space:nowrap}

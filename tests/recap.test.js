@@ -64,8 +64,8 @@ test('non-Twitch ZIP and invalid dates are rejected',async()=>{
 });
 test('ZIP guide uses Twitch form labels in both languages before import',()=>{
   for (const [lang,steps] of [
-    ['ru',['«Загрузить копию ваших персональных данных»','«История просмотров и чата»','«Далее»','«Пользовательск.»','1 ноября 2025','31 октября 2026','«Подтвердить»','«Запросить отчет (1)»','«Загрузить ZIP»']],
-    ['en',['Download a Copy of Your Personal Data','Viewing and Chat History','Next','Custom','November 1, 2025','October 31, 2026','Confirm','Request Report (1)','Load ZIP']]
+    ['ru',['«Загрузить копию ваших персональных данных»','«История просмотров и чата»','«Далее»','«Пользовательск.»','1 ноября','31 октября','«Подтвердить»','«Запросить отчет (1)»','«Загрузить архив»']],
+    ['en',['Download a Copy of Your Personal Data','Viewing and Chat History','Next','Custom','November 1','October 31','Confirm','Request Report (1)','Load archive']]
   ]) {
     let guide=RecapView({recap:null,lang}).pop('how');
     assert.doesNotMatch(guide,/Minute Watched|Chat Messages|Page View|Video Play|Minute Broadcast/);
@@ -120,4 +120,45 @@ test('Twitch emotes play as native images in both the highlight and the list',as
   image.onload();
   assert.equal(image.hidden,false);
   assert.equal(fallback.hidden,true);
+});
+
+test('Recap years come from dated events, including single days, with empty years skipped',async()=>{
+  const data=await archive({
+    minute_watched:'day,channel_name,minutes_watched_unadjusted,content_mode,game_name\n2021-10-31,a,60,live,Music\n2021-11-01,b,120,live,Music\n2025-11-01,c,90,live,Music',
+    pageview:'time,game\n2024-02-29 12:00:00,Music',
+    chat_messages:'time_utc,channel,body,msg_id\n2025-10-31 13:15:00,b,hello,1',
+    minute_broadcast:'time,minutes_broadcast,game\n2026-11-01 10:01:00,1,chess'
+  });
+  const info=parse.detectWindow(data);
+  assert.deepEqual(info.presets.map(p=>p.year),[2027,2026,2025,2024,2022,2021]);
+  assert.equal(info.year,2026);
+  assert.deepEqual([info.start,info.end],['2025-11-01','2026-10-31']);
+  assert.equal(parse.computeRecap(data,info.presets[2]).chatsSent,1);
+  assert.equal(parse.computeRecap(data,info.presets[3]).daysVisited,1);
+  assert.equal(parse.computeRecap(data,info.presets[4]).minutesWatched,120);
+  assert.equal(parse.computeRecap(data,info.presets[5]).minutesWatched,60);
+  for (const lang of ['en','ru']) {
+    const options={...info.presets[4],includeVods:true};
+    const view=RecapView({recap:parse.computeRecap(data,options),info,options,lang});
+    assert.equal(view.title,'Recap 2022');
+    assert.match(view.pop('settings'),/<option value="2022" selected>Recap 2022/);
+    assert.doesNotMatch(view.pop('settings'),/Recap 2023/);
+    assert.equal(RecapView({recap:parse.computeRecap(data,{start:info.dataStart,end:info.dataEnd,mode:'preview'}),lang}).title,'Recap 2021–2026');
+  }
+});
+test('a short export enables both sides of the October boundary and defaults to all days',async()=>{
+  const data=await archive({chat_messages:'time,channel,body,msg_id\n2023-10-31 23:59:59,b,hi,1\n2023-11-01 00:00:00,b,hello,2'});
+  const info=parse.detectWindow(data);
+  assert.deepEqual(info.presets.map(p=>p.year),[2024,2023]);
+  assert.equal(info.mode,'preview');
+  assert.equal(parse.computeRecap(data,info).chatsSent,2);
+  assert.equal(parse.computeRecap(data,info.presets[0]).chatsSent,1);
+  assert.equal(parse.computeRecap(data,info.presets[1]).chatsSent,1);
+  assert.deepEqual(parse.detectWindow({metadata:{StartTime:'2020-01-01',EndTime:'2025-01-05'}}).presets,[]);
+});
+test('landing page has no fixed year and uses the archive action',()=>{
+  const view=RecapView({recap:null,lang:'ru'});
+  assert.equal(view.title,'Recap');
+  assert.match(view.page(),/Загрузить архив/);
+  assert.doesNotMatch(view.page()+view.pop('how'),/20[0-9]{2} год|Recap 20[0-9]{2}|Загрузить ZIP/);
 });

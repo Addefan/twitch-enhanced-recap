@@ -237,9 +237,12 @@
   function detectRange(data) {
     var start = '';
     var end = '';
+    var years = new Set();
 
     function see(key) {
       if (!isDateKey(key)) return;
+      // The first event on November 1 belongs to the following Recap.
+      years.add(Number(key.slice(0,4)) + (key.slice(5,7) >= '11' ? 1 : 0));
       start = minKey(start, key);
       end = maxKey(end, key);
     }
@@ -267,7 +270,8 @@
     return {
       start: start || '',
       end: end || '',
-      span: start && end ? diffDays(start, end) + 1 : 0
+      span: start && end ? diffDays(start, end) + 1 : 0,
+      years: Array.from(years).sort(function (a,b) { return b-a; })
     };
   }
 
@@ -288,20 +292,18 @@
    */
   function detectWindow(data) {
     var range = detectRange(data);
-    var candidates = [];
-    if (range.end) {
-      var endYear = parseKey(range.end).getUTCFullYear();
-      [endYear, endYear - 1, endYear + 1].forEach(function (year) {
-        var win = officialWindowFor(year);
-        win.overlap = range.start && range.end
-          ? overlapDays(range.start, range.end, win.start, win.end)
-          : 0;
-        candidates.push(win);
-      });
-      candidates.sort(function (a, b) { return b.overlap - a.overlap; });
-    }
-
-    var best = candidates[0] || null;
+    var candidates = range.years.map(officialWindowFor);
+    // Prefer the latest complete year, even when an older one has a leap day.
+    // Missing years between two distant events are never offered.
+    var best = null, bestCoverage = 0;
+    candidates.forEach(function (win) {
+      win.overlap = overlapDays(range.start, range.end, win.start, win.end);
+      var coverage = win.overlap / (diffDays(win.start,win.end) + 1);
+      if (coverage > bestCoverage) {
+        best = win;
+        bestCoverage = coverage;
+      }
+    });
     var isFull = range.span >= FULL_YEAR_MIN_SPAN && best && best.overlap > 0;
     var chosen = isFull ? best : {
       start: range.start,
@@ -316,6 +318,7 @@
       year: chosen.year,
       mode: chosen.mode,
       official: best,
+      presets: candidates,
       dataStart: range.start,
       dataEnd: range.end,
       dataSpan: range.span,
@@ -355,7 +358,7 @@
     return '';
   }
 
-  // Counting live + archived VODs reproduces the supplied 2026 totals.
+  // Include live streams and archived broadcasts in watch time.
   // Accept the short forms used in older exports.
   function watchModeKind(mode) {
     var m = norm(mode);

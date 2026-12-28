@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#7105b2">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; font-src data:; style-src 'unsafe-inline'; img-src data: blob: https://static-cdn.jtvnw.net; connect-src https://gql.twitch.tv">
-  <title>Twitch Recap 2026</title>
-  <link rel="icon" href="data:,">
+  <title>Twitch Recap</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHBhdGggZmlsbD0iIzE4MDk2MSIgc3Ryb2tlPSIjMTgwOTYxIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGQ9Ik0zMiAyIDU5IDE3IDYxIDQ2IDMyIDYyIDMgNDYgNSAxN1oiLz4KICA8cGF0aCBmaWxsPSIjMjhmMWVkIiBkPSJNMzIgMyA1NyAxNyAzMiAxMCA3IDE3WiIvPgogIDxwYXRoIGZpbGw9IiM5ZDcxZmYiIGQ9Im02IDE5IDIzLTdMNSA0MloiLz4KICA8cGF0aCBmaWxsPSIjNmMyZGZmIiBkPSJtNTggMTktMjMtNyAyNCAzMFoiLz4KICA8cGF0aCBmaWxsPSIjNDcyMWU2IiBkPSJNMzIgMTMgOSA0NEg1NVoiLz4KICA8cGF0aCBmaWxsPSIjODc1Y2ZmIiBkPSJtNyA0NiAyMyAxIDEgMTNaIi8+CiAgPHBhdGggZmlsbD0iIzE2NzFmZiIgZD0ibTU3IDQ2LTIzIDEtMSAxM1oiLz4KICA8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMy4zIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkPSJNMjEgMzNjMC02IDguNS02IDguNS0xLjYgMCAzLTUuOCA0LjctOC41IDkuMWgxME00MiAzNC42YzAgOC41LTguNSA4LjUtOC41IDBzOC41LTguNSA4LjUgMFoiLz4KPC9zdmc+Cg==">
   <style>/* Keep OFL.txt with this file. */
 :root { --taste-gap-instrumentsans: normal; }
 .ts-title {
@@ -553,6 +553,15 @@ dd {font-size:23px;font-weight:620;margin:3px 0}
   .profile h1 {font-size:min(43px,calc(73vw / var(--chars)))}
   .metric strong {margin:auto 0}
 }
+@media(min-width:951px) and (max-width:1100px) {
+  header:has(.tabs) .upload span {display:none}
+  header:has(.tabs) .upload {width:42px}
+}
+@media(max-width:560px) {
+  .scene:not(.welcome) .brand span {max-width:25vw;text-wrap:balance;white-space:normal;text-align:center}
+}
+.bars:has(button:nth-child(13)) button {min-width:max-content}
+.bars small {white-space:nowrap}
 </style>
 </head>
 <body>
@@ -826,9 +835,12 @@ License: MIT
   function detectRange(data) {
     var start = '';
     var end = '';
+    var years = new Set();
 
     function see(key) {
       if (!isDateKey(key)) return;
+      // The first event on November 1 belongs to the following Recap.
+      years.add(Number(key.slice(0,4)) + (key.slice(5,7) >= '11' ? 1 : 0));
       start = minKey(start, key);
       end = maxKey(end, key);
     }
@@ -856,7 +868,8 @@ License: MIT
     return {
       start: start || '',
       end: end || '',
-      span: start && end ? diffDays(start, end) + 1 : 0
+      span: start && end ? diffDays(start, end) + 1 : 0,
+      years: Array.from(years).sort(function (a,b) { return b-a; })
     };
   }
 
@@ -877,20 +890,18 @@ License: MIT
    */
   function detectWindow(data) {
     var range = detectRange(data);
-    var candidates = [];
-    if (range.end) {
-      var endYear = parseKey(range.end).getUTCFullYear();
-      [endYear, endYear - 1, endYear + 1].forEach(function (year) {
-        var win = officialWindowFor(year);
-        win.overlap = range.start && range.end
-          ? overlapDays(range.start, range.end, win.start, win.end)
-          : 0;
-        candidates.push(win);
-      });
-      candidates.sort(function (a, b) { return b.overlap - a.overlap; });
-    }
-
-    var best = candidates[0] || null;
+    var candidates = range.years.map(officialWindowFor);
+    // Prefer the latest complete year, even when an older one has a leap day.
+    // Missing years between two distant events are never offered.
+    var best = null, bestCoverage = 0;
+    candidates.forEach(function (win) {
+      win.overlap = overlapDays(range.start, range.end, win.start, win.end);
+      var coverage = win.overlap / (diffDays(win.start,win.end) + 1);
+      if (coverage > bestCoverage) {
+        best = win;
+        bestCoverage = coverage;
+      }
+    });
     var isFull = range.span >= FULL_YEAR_MIN_SPAN && best && best.overlap > 0;
     var chosen = isFull ? best : {
       start: range.start,
@@ -905,6 +916,7 @@ License: MIT
       year: chosen.year,
       mode: chosen.mode,
       official: best,
+      presets: candidates,
       dataStart: range.start,
       dataEnd: range.end,
       dataSpan: range.span,
@@ -944,7 +956,7 @@ License: MIT
     return '';
   }
 
-  // Counting live + archived VODs reproduces the supplied 2026 totals.
+  // Include live streams and archived broadcasts in watch time.
   // Accept the short forms used in older exports.
   function watchModeKind(mode) {
     var m = norm(mode);
@@ -1749,6 +1761,8 @@ window.RecapView = function (state) {
   const chats = n => num(n)+' '+chatUnit(n);
   const timeLabel = t('Часы просмотра','Hours watched'), msgLabel=t('Сообщения в чате','Chats sent');
   const dates = r ? day(r.window.start)+' – '+day(r.window.end) : '';
+  const firstYear=r?.window.start.slice(0,4), lastYear=r?.window.end.slice(0,4);
+  const title=!r?'Recap':'Recap '+(r.window.mode==='official'||firstYear===lastYear?lastYear:firstYear+'–'+lastYear);
   const labels = stream ? [t('Время в эфире','Time live'),t('Дни в эфире','Days live'),t('Трансляции','Streams')] : [timeLabel,t('Дни на Twitch','Days visited'),msgLabel];
   const values = !r?[]:stream ? [duration(r.broadcaster.minutes),num(r.broadcaster.days),num(r.broadcaster.sessions.length)] :
     [r.available.watch?num(Math.round(r.hoursWatched)):'—',num(r.daysVisited),r.available.chat?num(r.chatsSent):'—'];
@@ -1824,13 +1838,13 @@ window.RecapView = function (state) {
       if(await draw(canvas.getContext('2d'),kind,key,0,0,300,canvas.height)) canvas.previousElementSibling.hidden=true;
     });
   }
-  const uploader=t('Загрузить ZIP','Load ZIP'), save=t('Скачать итоги','Download recap');
+  const uploader=t('Загрузить архив','Load archive'), save=t('Скачать итоги','Download recap');
   const author='addefan', byline='made by '+author;
   const credit=`<small>${t('Неофициальный проект от','Unofficial fan project by')} <a class="author" href="https://github.com/Addefan/twitch-enhanced-recap" target="_blank" rel="noopener noreferrer">${author}</a> · #TwitchRecap</small>`;
   function header() {
     const dual=r?.broadcaster && (r.available.chat || r.available.watch);
     return `<header>
-      <div class="brand"><img data-art="twitch" alt="Twitch"><span>Recap ${r?.recapYear || 2026}<small lang="en">${byline}</small></span></div>
+      <div class="brand"><img data-art="twitch" alt="Twitch"><span>${title}<small lang="en">${byline}</small></span></div>
       ${dual?`<nav class="tabs segment" aria-label="${t('Роль','Role')}">
         <button data-act="viewer" aria-pressed="${!stream}">${icon('eye')}${t('Зритель','Viewer')}</button>
         <button data-act="streamer" aria-pressed="${stream}">${icon('live')}${t('Стример','Streamer')}</button>
@@ -1902,7 +1916,7 @@ window.RecapView = function (state) {
       <div class="plot"><div class="bars">
         ${series.map((p,i)=>`<button data-point="${i}" aria-label="${point(p)}" aria-pressed="${state.index===i}">
           <span style="--bar:${100*p[state.metric]/max}%"></span>
-          <small>${p.key?month(p.key,true):p.date.slice(-2)}</small></button>`).join('')}
+          <small>${p.key?month(p.key,true)+(series.length>12?' '+p.key.slice(2,4):''):p.date.slice(-2)}</small></button>`).join('')}
       </div></div>
       <div class="month" aria-live="polite"><strong>${barLabel(selected)}</strong> ${details(selected)}
       ${selected.leader ? `<div>${t('Больше всего смотрели','Most watched')} <b>${esc(channel(selected.leader))}</b> · ${duration(selected.leaderMinutes)}</div>`:''}</div>
@@ -1940,15 +1954,15 @@ window.RecapView = function (state) {
   }
   function landing() {
     return `<main class="landing"><h1>${t('Ваш год на Twitch','Your year on Twitch')}</h1>
-      <p>${t('Откройте ZIP из Twitch, чтобы узнать, сколько времени вы провели на каждом канале и сколько сообщений отправили в чат.','Open your Twitch ZIP to see how much time you spent on each channel and how many messages you sent.')}</p>
+      <p>${t('Откройте архив Twitch, чтобы узнать, сколько времени вы провели на каждом канале и сколько сообщений отправили в чат.','Open your Twitch archive to see how much time you spent on each channel and how many messages you sent.')}</p>
       ${fileBox()}
-      <button class="guide" data-act="how">${t('Где взять архив?','How do I get my ZIP?')}</button>
+      <button class="guide" data-act="how">${t('Где взять архив?','How do I get my archive?')}</button>
       ${credit}
     </main>`;
   }
   function fileBox() {
     return `<div class="filebox">
-      <button class="choose" data-act="browse">${icon('upload')}${t('Выбрать ZIP','Choose ZIP')}</button>
+      <button class="choose" data-act="browse">${icon('upload')}${uploader}</button>
       <span>${t('или перетащите архив в окно','or drag your archive here')}</span>
       <label class="opt-in"><input type="checkbox" id="import-art" ${state.importArt?'checked':''}><span>${t('Загрузить изображения с Twitch','Load images from Twitch')}<small>${t('Twitch получит логины, категории и ID смайликов.','Twitch will receive logins, categories and emote IDs.')}</small></span></label>
       <small>${icon('lock')}${t('Архив остаётся в этом браузере','Your archive stays in this browser')}</small>
@@ -1990,9 +2004,12 @@ window.RecapView = function (state) {
   }
   function settings() {
     const o=state.options, w=state.info;
+    const current=o.mode==='official'?o.end.slice(0,4):o.mode;
+    const choices=w.presets.map(p=>[String(p.year),'Recap '+p.year]);
+    choices.push(['preview',t('Весь архив','Full export')],['custom',t('Свои даты','Custom dates')]);
     return frame(t('Настройки итогов','Recap settings'),`<form id="settings">
       <label>${t('Период','Date range')}<select id="window-mode">
-      ${[['official','Recap '+w.official.year],['preview',t('Весь архив','Full export')],['custom',t('Свои даты','Custom dates')]].map(([k,v])=>`<option value="${k}" ${o.mode===k?'selected':''}>${v}</option>`).join('')}
+      ${choices.map(([k,v])=>`<option value="${k}" ${current===k?'selected':''}>${v}</option>`).join('')}
       </select></label>
       <div class="date-row"><label>${t('С','From')}<input id="start-date" type="date" required value="${o.start}"></label>
       <label>${t('По','Through')}<input id="end-date" type="date" required value="${o.end}"></label></div>
@@ -2011,23 +2028,23 @@ window.RecapView = function (state) {
       case 'how': return frame(how,`<ol>
         <li>${t('Откройте','Open')} <a href="https://www.twitch.tv/settings/security" target="_blank" rel="noopener noreferrer">${t('настройки безопасности Twitch','Security and Privacy on Twitch')}</a> ${t('и выберите','and select')} ${control(t('Загрузить копию ваших персональных данных','Download a Copy of Your Personal Data'))}.</li>
         <li>${t('Отметьте только','Check only')} ${control(t('История просмотров и чата','Viewing and Chat History'))} ${t('и нажмите','and click')} ${control(t('Далее','Next'))}. ${t('Просмотры записей уже входят в этот пункт.','This includes VOD viewing activity.')}</li>
-        <li>${t('Выберите','Choose')} ${control(t('Пользовательск.','Custom'))} ${t('и укажите в календаре период с','and use the calendar to select')} <b>${t('1 ноября 2025','November 1, 2025')}</b> ${t('по','through')} <b>${t('31 октября 2026','October 31, 2026')}</b>.</li>
+        <li>${t('Выберите','Choose')} ${control(t('Пользовательск.','Custom'))}. ${t('Для итогов за год укажите период с','For an annual recap, select')} <b>${t('1 ноября','November 1')}</b> ${t('предыдущего года по','of the previous year through')} <b>${t('31 октября','October 31')}</b> ${t('выбранного года. Можно включить сразу несколько лет.','of the recap year. One export can cover several years.')}</li>
         <li>${t('Нажмите','Click')} ${control(t('Подтвердить','Confirm'))}, ${t('затем','then')} ${control(t('Запросить отчет (1)','Request Report (1)'))}.</li>
         <li>${t('Скачайте ZIP по ссылке из письма Twitch. Нажмите','Download the ZIP from the Twitch email. Click')} ${control(uploader)} ${t('и выберите файл без распаковки.','and select the ZIP without unzipping it.')}</li></ol>
         <button class="primary" data-act="browse">${uploader}</button>`);
       case 'method':return frame(t('Как считали','How we counted'),`<p>${dates}</p>
         <p>${t('Границы включены. Берём даты из столбцов day и time без перевода в другой часовой пояс. Для годовых итогов считаем с 1 ноября по 31 октября.','Both dates count. We use day and time as exported, without converting time zones. The annual view covers November 1 through October 31.')}</p>
         <p>${t('Суммируем минуты прямых эфиров и, если отмечено в настройках, их записей. Одновременные просмотры складываются. Вверху округляем до целых часов.','We sum minutes of live streams and optional archived broadcasts. Simultaneous streams count separately. The headline rounds to whole hours.')}</p>
-        <p>${t('Считаем непустые сообщения один раз по msg_id. При дублях берём канал, где id в тегах совпадает с msg_id. День засчитывается за просмотр, чат или открытие страницы. Прочерк означает, что в ZIP нет нужного файла.','Each nonempty message counts once per msg_id. For duplicates we prefer the channel where the tag id matches msg_id. Watching, chatting or opening a page counts as a visit. A dash means that file is missing.')}</p>
+        <p>${t('Считаем непустые сообщения один раз по msg_id. При дублях берём канал, где id в тегах совпадает с msg_id. День засчитывается за просмотр, чат или открытие страницы. Прочерк означает, что в архиве нет нужного файла.','Each nonempty message counts once per msg_id. For duplicates we prefer the channel where the tag id matches msg_id. Watching, chatting or opening a page counts as a visit. A dash means that file is missing.')}</p>
         ${r.broadcaster?`<p>${t('Длительность эфира оцениваем по приросту счётчика minutes_broadcast. Сброс счётчика или длинный перерыв считаем началом нового эфира.','We estimate time live from increments in minutes_broadcast. Counter resets and long gaps mark new streams.')}</p>`:''}`);
       case 'emotes':return frame(t('Топ смайликов','Top emotes'),`<div class="emote-list">${r.topEmotes.map(e=>`<div>${picture('emotes',e.id)?visual('emotes',e.id,emoteName(e)):''}${esc(emoteName(e))}<b>× ${num(e.count)}</b></div>`).join('')}</div>`);
       case 'save':return frame(save,`<div id="preview">${t('Готовим карточку…','Drawing your card…')}</div><div class="save-actions"><a class="primary" id="download" aria-disabled="true">${icon('download')} PNG</a><button class="more" data-act="pdf">${t('Печать / PDF','Print / PDF')}</button></div>`);
-      case 'error':return frame(t('Не удалось открыть ZIP','Couldn’t open ZIP'),`<p>${t('Выберите архив Twitch с файлом minute_watched.csv, chat_messages.csv или minute_broadcast.csv. Проверьте, что в нём есть записи с датами.','Choose a Twitch ZIP containing dated records in minute_watched.csv, chat_messages.csv or minute_broadcast.csv.')}</p><button class="primary" data-act="browse">${uploader}</button>`);
+      case 'error':return frame(t('Не удалось открыть архив','Couldn’t open archive'),`<p>${t('Выберите архив Twitch с файлом minute_watched.csv, chat_messages.csv или minute_broadcast.csv. Проверьте, что в нём есть записи с датами.','Choose a Twitch ZIP containing dated records in minute_watched.csv, chat_messages.csv or minute_broadcast.csv.')}</p><button class="primary" data-act="browse">${uploader}</button>`);
       case 'all':return directory();
       case 'settings':return settings();
     }
   }
-  return {page,hydrate,detail,rows,pop,rhythm,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName,byline};
+  return {page,hydrate,detail,rows,pop,rhythm,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName,byline,title};
 };
 
 </script>
@@ -2078,7 +2095,7 @@ window.makePoster = async function (state, view) {
   for(const [offset,color] of [[0,'#ff4328'],[.32,'#fc2547'],[.7,'#fc14cd'],[1,'#8107ac']])bg.addColorStop(offset,color);
   c.fillStyle=bg;c.fillRect(0,0,1600,2000);
   c.drawImage(logo,52,48,222,75);
-  text('Recap '+r.recapYear,423,64,44,610,'white');
+  text(view.title,423,64,44,610,'white',262);
   text(view.byline,423,109,32,520,'#f5dafa');
   c.drawImage(die,-338,144,750,750);
   c.save();c.translate(1820,-160);c.scale(-1,1);c.drawImage(pad,0,0,780,780);c.restore();
@@ -2175,11 +2192,11 @@ window.makePoster = async function (state, view) {
   const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   function render(focus) {
     document.documentElement.lang=state.lang;
-    document.title='Twitch Recap '+(state.recap?.recapYear||2026)+(state.recap?.username?' · '+state.recap.username:'');
     view=RecapView(state);
+    document.title='Twitch '+view.title+(state.recap?.username?' · '+state.recap.username:'');
     app.innerHTML=view.page();
     view.hydrate(app);
-    $('#drop').textContent=view.t('Отпустите ZIP здесь','Drop ZIP here');
+    $('#drop').textContent=view.t('Отпустите архив здесь','Drop archive here');
     if(focus) app.querySelector(focus)?.focus({preventScroll:true});
   }
   function selectPeak() {
@@ -2195,7 +2212,7 @@ window.makePoster = async function (state, view) {
     }
     Object.assign(state,{raw:data,info,options,recap,online,metric:recap.minutesWatched?'minutes':'chats'});
     if(newFile || !recap.broadcaster) state.tab='viewer';
-    if(recap.broadcaster && !recap.available.watch && !recap.available.chat) state.tab='streamer';
+    if(recap.broadcaster && !recap.daysVisited) state.tab='streamer';
     selectPeak();
     render();
     const token=++revision;
@@ -2228,11 +2245,12 @@ window.makePoster = async function (state, view) {
   }
   function dates() {
     const mode=$('#window-mode').value;
-    const {info:w,options:o}=state;
-    const bounds=mode==='official'?w.official:mode==='preview'?{start:w.dataStart,end:w.dataEnd}:o;
+    const w=state.info;
+    const bounds=mode==='preview'?{start:w.dataStart,end:w.dataEnd}:w.presets.find(p=>String(p.year)===mode);
     for(const k of ['start','end']){
       const el=$('#'+k+'-date');
-      el.disabled=mode!=='custom'; el.value=bounds[k];
+      el.disabled=mode!=='custom';
+      if(bounds) el.value=bounds[k];
     }
   }
   function open(type,rank) {
@@ -2262,7 +2280,7 @@ window.makePoster = async function (state, view) {
           preview.replaceChildren(img);
           const link=$('#download');
           link.href=posterURL;
-          link.download='Twitch-Recap-'+state.recap.recapYear+'-'+state.tab+'-'+state.lang+'.png';
+          link.download='Twitch-'+view.title.replace(' ','-').replace('–','-')+'-'+state.tab+'-'+state.lang+'.png';
           link.removeAttribute('aria-disabled');
         },'image/png');
       }).catch(()=>preview.textContent=view.t('Не удалось создать PNG. Сохраните страницу в PDF.','PNG unavailable. Use Print / PDF.'));
@@ -2275,7 +2293,7 @@ window.makePoster = async function (state, view) {
     loading.hidden=false;
     const t=view.t;
     function progress({pct}) {
-      $('#loading-step').textContent=pct<12?t('Открываем архив…','Opening ZIP…'):pct<34?t('Считаем минуты…','Counting minutes…'):
+      $('#loading-step').textContent=pct<12?t('Открываем архив…','Opening archive…'):pct<34?t('Считаем минуты…','Counting minutes…'):
         pct<64?t('Считаем сообщения…','Counting messages…'):t('Собираем итоги…','Building your recap…');
       $('progress').value=pct;
     }
@@ -2343,7 +2361,9 @@ window.makePoster = async function (state, view) {
   });
   modal.addEventListener('submit',e=>{
     e.preventDefault();
-    const options={mode:$('#window-mode').value,start:$('#start-date').value,end:$('#end-date').value,includeVods:$('#include-vods')?.checked??true};
+    const selected=$('#window-mode').value;
+    const mode=state.info.presets.some(p=>String(p.year)===selected)?'official':selected;
+    const options={mode,start:$('#start-date').value,end:$('#end-date').value,includeVods:$('#include-vods')?.checked??true};
     if(options.start>options.end||RecapParse.diffDays(options.start,options.end)>36525){
       $('#invalid').textContent=view.t('Проверьте начало и конец периода.','Check the start and end dates.');return;
     }

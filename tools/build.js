@@ -9,7 +9,9 @@ const script = src=>'<script>\n'+src.replace(/<\/script/gi,'<\\/script')+'\n</sc
 const local = file=>script(read('assets/'+file+'.js'));
 const css = read('assets/fonts/font.css') + read('assets/css/style.css').replace(
   /\.\.\/fonts\/([\w-]+.woff2)/g,(_,name)=>uri('assets/fonts/'+name,'font/woff2'));
-const template = read('tools/page.html').replace('<!-- styles -->',()=>'<style>'+css+'</style>');
+const template = read('tools/page.html')
+  .replace('../assets/art/favicon.svg',uri('assets/art/favicon.svg','image/svg+xml'))
+  .replace('<!-- styles -->',()=>'<style>'+css+'</style>');
 const props = Object.fromEntries(['twitch','controller','dice','glasses','heart','crown','keyboard','live'].map(name=>[name,uri('assets/art/'+name+'.png')]));
 const sources = [local('vendor/jszip.min'),local('vendor/papaparse.min'),local('js/parse'),local('js/images'),
   script('window.ART='+JSON.stringify(props)+';')];

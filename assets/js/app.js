@@ -13,11 +13,11 @@
   const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   function render(focus) {
     document.documentElement.lang=state.lang;
-    document.title='Twitch Recap '+(state.recap?.recapYear||2026)+(state.recap?.username?' · '+state.recap.username:'');
     view=RecapView(state);
+    document.title='Twitch '+view.title+(state.recap?.username?' · '+state.recap.username:'');
     app.innerHTML=view.page();
     view.hydrate(app);
-    $('#drop').textContent=view.t('Отпустите ZIP здесь','Drop ZIP here');
+    $('#drop').textContent=view.t('Отпустите архив здесь','Drop archive here');
     if(focus) app.querySelector(focus)?.focus({preventScroll:true});
   }
   function selectPeak() {
@@ -33,7 +33,7 @@
     }
     Object.assign(state,{raw:data,info,options,recap,online,metric:recap.minutesWatched?'minutes':'chats'});
     if(newFile || !recap.broadcaster) state.tab='viewer';
-    if(recap.broadcaster && !recap.available.watch && !recap.available.chat) state.tab='streamer';
+    if(recap.broadcaster && !recap.daysVisited) state.tab='streamer';
     selectPeak();
     render();
     const token=++revision;
@@ -66,11 +66,12 @@
   }
   function dates() {
     const mode=$('#window-mode').value;
-    const {info:w,options:o}=state;
-    const bounds=mode==='official'?w.official:mode==='preview'?{start:w.dataStart,end:w.dataEnd}:o;
+    const w=state.info;
+    const bounds=mode==='preview'?{start:w.dataStart,end:w.dataEnd}:w.presets.find(p=>String(p.year)===mode);
     for(const k of ['start','end']){
       const el=$('#'+k+'-date');
-      el.disabled=mode!=='custom'; el.value=bounds[k];
+      el.disabled=mode!=='custom';
+      if(bounds) el.value=bounds[k];
     }
   }
   function open(type,rank) {
@@ -100,7 +101,7 @@
           preview.replaceChildren(img);
           const link=$('#download');
           link.href=posterURL;
-          link.download='Twitch-Recap-'+state.recap.recapYear+'-'+state.tab+'-'+state.lang+'.png';
+          link.download='Twitch-'+view.title.replace(' ','-').replace('–','-')+'-'+state.tab+'-'+state.lang+'.png';
           link.removeAttribute('aria-disabled');
         },'image/png');
       }).catch(()=>preview.textContent=view.t('Не удалось создать PNG. Сохраните страницу в PDF.','PNG unavailable. Use Print / PDF.'));
@@ -113,7 +114,7 @@
     loading.hidden=false;
     const t=view.t;
     function progress({pct}) {
-      $('#loading-step').textContent=pct<12?t('Открываем архив…','Opening ZIP…'):pct<34?t('Считаем минуты…','Counting minutes…'):
+      $('#loading-step').textContent=pct<12?t('Открываем архив…','Opening archive…'):pct<34?t('Считаем минуты…','Counting minutes…'):
         pct<64?t('Считаем сообщения…','Counting messages…'):t('Собираем итоги…','Building your recap…');
       $('progress').value=pct;
     }
@@ -181,7 +182,9 @@
   });
   modal.addEventListener('submit',e=>{
     e.preventDefault();
-    const options={mode:$('#window-mode').value,start:$('#start-date').value,end:$('#end-date').value,includeVods:$('#include-vods')?.checked??true};
+    const selected=$('#window-mode').value;
+    const mode=state.info.presets.some(p=>String(p.year)===selected)?'official':selected;
+    const options={mode,start:$('#start-date').value,end:$('#end-date').value,includeVods:$('#include-vods')?.checked??true};
     if(options.start>options.end||RecapParse.diffDays(options.start,options.end)>36525){
       $('#invalid').textContent=view.t('Проверьте начало и конец периода.','Check the start and end dates.');return;
     }
