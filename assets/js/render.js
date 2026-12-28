@@ -234,7 +234,7 @@ window.RecapView = function (state) {
       r.topChatChannel && [t('Самый активный чат','Most active chat'),esc(channel(r.topChatChannel.key)),chats(r.topChatChannel.chats)],
       r.minutesWatched && [t('Рекорд по времени за день','Most hours in one day'),duration(r.busiestDay.minutes),day(r.busiestDay.date)+t(' · с учётом параллельных просмотров',' · includes simultaneous streams')],
       r.channelsWatched && [t('Просмотрено каналов','Channels watched'),num(r.channelsWatched),t('Категорий','Categories')+' · '+num(r.categoriesWatched)],
-      record && [t('Рекорд сообщений за час','Most messages in one hour'),num(record.count),day(record.day)+' · <time>'+hourRange(record.hour)+'</time> · '+esc(zone)],
+      record && [t('Рекорд сообщений за час','Most messages in one hour'),num(record.count),day(record.day)+'<br><time datetime="'+clock(record.hour)+'">'+hourRange(record.hour)+'</time>'],
       streak && [t('Дней подряд на одном канале','Longest channel streak in days'),num(streak.days),esc(channel(leader.key))+' · '+day(streak.start,false)+(streak.days>1?' – '+day(streak.end,false):'')]
     ].filter(Boolean);
     return `<section class="paper records">${prop('keyboard')}${label(t('Личные рекорды','Personal highlights'))}
