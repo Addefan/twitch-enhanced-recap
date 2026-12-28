@@ -1,68 +1,46 @@
-# Twitch Enhanced Recap 2026
+# Twitch Enhanced Recap
 
-made by [addefan](https://github.com/Addefan)
+[Open your recap](https://twitch.addefan.ru/?lang=en) · [На русском](README.ru.md)
 
-[Скачать Twitch-Recap.html](https://github.com/Addefan/twitch-enhanced-recap/raw/refs/heads/main/Twitch-Recap.html) · [English](#english)
+See how much time you spent watching each streamer and how many messages you sent in their chat. One Twitch export can cover several years. Switch between English and Russian, then save a card as a PNG or print the report to PDF.
 
-Сколько часов вы провели у каждого стримера и сколько сообщений написали в его чате? Откройте скачанный HTML в браузере и выберите ZIP с историей Twitch. Вход в Twitch для просмотра итогов не нужен. Интерфейс и карточки для публикации доступны на русском и английском.
+## Get your Twitch archive
 
-## Как получить свои итоги
+1. Open [Security and Privacy on Twitch](https://www.twitch.tv/settings/security) and choose **Download a Copy of Your Personal Data**.
+2. Select **Viewing and Chat History** and click **Next**. This includes live streams and recordings you watched. **VOD History** tracks changes to recordings on your own channel.
+3. Choose **Custom**. Each recap runs from **November 1 of the previous year through October 31 of the selected year**, inclusive. You can request several years at once.
+4. Click **Confirm**, then **Request Report (1)**. Download the ZIP from the link in the Twitch email.
+5. Open [Twitch Enhanced Recap](https://twitch.addefan.ru/?lang=en) and click **Load archive** or drop the ZIP onto the page. Leave it zipped.
 
-1. В [настройках безопасности Twitch](https://www.twitch.tv/settings/security) выберите «Загрузить копию ваших персональных данных». Откроется форма «Простой доступ к вашим данным».
-2. Отметьте только **«История просмотров и чата»** и нажмите «Далее». Этот пункт включает просмотры прямых эфиров и записей. «История VOD» относится к изменениям записей на вашем канале.
-3. Выберите **«Пользовательск.»** и укажите в календаре даты с **1 ноября 2025** по **31 октября 2026** включительно. Если уже запросили архив с запасом, он тоже подойдёт.
-4. Нажмите **«Подтвердить»**, затем **«Запросить отчет (1)»**.
-5. Скачайте ZIP по ссылке из письма Twitch. Откройте [Twitch-Recap.html](Twitch-Recap.html) и перетащите архив в окно или нажмите «Выбрать ZIP». Распаковывать архив не нужно.
-6. Нажмите на даты под ником, чтобы выбрать другой период или исключить записи трансляций. Кнопка со стрелкой вниз открывает карточку. Нажмите **PNG** для скачивания или **Печать / PDF** для печати страницы.
+## Explore your recap
 
-[Инструкция Twitch по экспорту данных](https://help.twitch.tv/s/article/requesting-your-data-from-twitch?language=en_US)
+- Click the dates below your name to pick a recap year, the full export or a custom range. A year appears if it has at least one dated event. For partial years, only the activity in your archive counts.
+- Select a streamer to see live and recorded viewing time, days watched, days in chat and your top category. **All channels** includes channels where you only chatted.
+- Select a bar to see the leading channel, watch time and messages for that month. Ranges of up to 31 days show daily totals.
+- Open **Top emotes** to see how often you used each Twitch emote. Animated emotes play on the page. PNG and PDF exports show still images.
+- The **Streamer** tab appears when the selected period includes your own broadcast data. A dash means the archive lacks a required file.
 
-При импорте ZIP загрузка аватаров, обложек и смайликов включена по умолчанию. Браузер передаёт Twitch логины, названия категорий и ID смайликов. Для работы без сетевых запросов снимите галочку **«Загрузить изображения с Twitch»** перед выбором архива. Сам ZIP и тексты чата остаются на устройстве. Если изображение недоступно, появятся инициалы или иллюстрация. После перезагрузки страницы сохраняется только язык.
+## Privacy
 
-## Что можно посмотреть
+The page reads the archive in your browser. The ZIP and message text stay on your device. **Load images from Twitch** is on by default. To fetch avatars, covers and emotes, the browser sends Twitch logins, category names and emote IDs. Uncheck the option before importing to skip those requests. Only your language preference is saved between visits.
 
-- Нажмите на стримера, чтобы увидеть разбивку на эфиры и записи, процент от общего времени, дни просмотра, дни в чате и любимую категорию.
-- В разделе «Все каналы» найдите канал по нику. Сортировка работает по времени, числу сообщений и дням просмотра. В список также входят каналы, где у вас есть сообщения без учтённых просмотров.
-- Выберите столбец на графике и посмотрите лидера месяца, длительность просмотров и число сообщений. Для короткого периода до 31 дня показываем отдельные дни.
-- Вкладка «Стример» появляется при наличии данных об эфирах за выбранный период. При экспорте только трансляций откроется сразу страница стримера.
-- Тире вместо числа означает, что соответствующего файла не было в ZIP.
+## How totals are calculated
 
-## Период и подсчёт
+- Archives spanning 300 days or more open on the year with the greatest coverage. Ties favor the most recent year. Shorter archives open on the full export.
+- Watch time adds up positive minutes from live streams and archived broadcasts. You can exclude recordings in settings. Simultaneous streams can add up to more than 24 hours per day.
+- Each nonempty message counts once per `msg_id`. If copies appear in multiple chats, the row whose tag ID matches the message ID takes priority. Without IDs, each nonempty row counts once.
+- A visit is a day with a view, a chat message or a page open. Dates come directly from the export without conversion to the browser’s time zone.
+- Streaming time is estimated from increases in `minutes_broadcast`. Missing samples and reconnects can affect the estimate.
 
-Годовой режим использует **1 ноября – 31 октября**. Если события охватывают 300 дней и более, приложение выбирает год с наибольшим пересечением. Для короткого архива оно показывает весь доступный период. В настройках можно выбрать собственные даты. Дни за пределами выгрузки не добавляют активности.
+## Build and test
 
-### Методика
-
-- Суммируем положительные значения `minutes_watched_unadjusted` за прямые эфиры и архивные записи. Хайлайты, загрузки и неопределённые режимы исключаем. При одновременном просмотре нескольких каналов сумма может превышать 24 часа за сутки.
-- Используем `day` для просмотров и дату из `time` для прочих событий. Если `time` отсутствует, используем `time_utc`. Не пересчитываем даты под часовой пояс компьютера.
-- Отбрасываем пустые сообщения. Если есть `msg_id`, считаем каждое сообщение один раз. При нескольких копиях предпочитаем канал, где `id` из `filtered_tags` совпадает с `msg_id`. В старых выгрузках без идентификаторов считаем непустые строки.
-- Дни посещения считаем по объединению просмотров, сообщений и открытий страниц. Для смайликов учитываем все позиции из тега `emotes`. Поддерживаются смайлики Twitch, отмеченные в экспорте.
-- Длительность эфира оцениваем по приросту накопительного счётчика `minutes_broadcast`. Сброс счётчика или разрыв между записями, который не объясняется приростом счётчика, может означать новый эфир. При пропусках или переподключениях возможна погрешность.
-- Проценты у категорий показывают долю вашего времени просмотра. Место среди всех зрителей Twitch и пиковый онлайн из этих файлов определить нельзя.
-
-## Сборка и тесты
-
-В проекте используется Node.js 22. Зависимости для чтения ZIP и CSV уже находятся в `assets/vendor`. Для обычного просмотра сборка не требуется.
+Use Node.js 22. The repository includes JSZip and Papa Parse.
 
 ```sh
 node tools/build.js
 node --test tests/*.test.js
 ```
 
-Скрипт собирает `Twitch-Recap.html` из шаблона `tools/page.html` и файлов в `assets/`. Тесты используют вымышленные данные. Храните личные архивы и карточки с итогами вне репозитория.
+Open `dist/index.html` in your browser. Pushes to `main` run the tests and deploy only `dist/` to GitHub Pages. Keep personal archives and generated cards outside the repository.
 
-Оформление основано на [Twitch Recap 2025](https://www.twitch.tv/annual-recap/2025) и [Twitch Recap 2024](https://www.twitch.tv/annual-recap/2024). Логотип и декоративные 3D-объекты взяты из публичных материалов Twitch, включая [DieBlue](https://static-cdn.jtvnw.net/twilight-static-assets/DieBlue.png) и [Controller](https://static-cdn.jtvnw.net/c3-vg/recap/common/3D/opt/Controller.png). Использованы Instrument Sans, Inter, JSZip и Papa Parse. Неофициальный фанатский проект.
-
-## English
-
-[Download Twitch-Recap.html](https://github.com/Addefan/twitch-enhanced-recap/raw/refs/heads/main/Twitch-Recap.html) and open it in your browser. This unofficial recap shows hours watched and messages sent for each channel. You can switch between Russian and English and export your recap as a PNG or PDF.
-
-1. Open [Security and Privacy on Twitch](https://www.twitch.tv/settings/security) and select **Download a Copy of Your Personal Data** to open **Your Data at Your Fingertips**.
-2. Check only **Viewing and Chat History** and click **Next**. This includes live streams and VODs you watched. **VOD History** tracks changes to recordings on your own channel.
-3. Choose **Custom** and use the calendar to select **November 1, 2025** through **October 31, 2026**. An export that includes extra days also works.
-4. Click **Confirm**, then **Request Report (1)**.
-5. Download the ZIP from the Twitch email. Open [Twitch-Recap.html](Twitch-Recap.html), choose **EN** and drop the ZIP into the page without extracting it.
-
-**Load images from Twitch** is checked by default. Your browser sends logins, category names and emote IDs to Twitch to load artwork. Uncheck it before importing the ZIP to work offline. The ZIP and chat messages stay on your device.
-
-Click a channel for its breakdown. Use **All channels** to search and sort, or select the dates below your name to change the range. Download the current view as a PNG or use Print / PDF.
+This unofficial project uses the visual style of [Twitch Recap 2025](https://www.twitch.tv/annual-recap/2025), artwork from Twitch and the Instrument Sans and Inter typefaces.
