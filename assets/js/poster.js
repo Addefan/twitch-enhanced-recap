@@ -44,7 +44,8 @@ window.makePoster = async function (state, view) {
   for(const [offset,color] of [[0,'#ff4328'],[.32,'#fc2547'],[.7,'#fc14cd'],[1,'#8107ac']])bg.addColorStop(offset,color);
   c.fillStyle=bg;c.fillRect(0,0,1600,2000);
   c.drawImage(logo,52,48,222,75);
-  text('Recap '+r.recapYear,423,85,43,570,'white');
+  text('Recap '+r.recapYear,423,64,44,610,'white');
+  text(view.byline,423,109,32,520,'#f5dafa');
   c.drawImage(die,-338,144,750,750);
   c.save();c.translate(1820,-160);c.scale(-1,1);c.drawImage(pad,0,0,780,780);c.restore();
   star(651,167,46,.31);star(605,213,22,.24);star(1312,429,52,-.26);star(1376,492,28,-.18);

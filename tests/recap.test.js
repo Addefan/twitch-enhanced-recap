@@ -86,6 +86,18 @@ test('landing page and ZIP dialog reflect the image checkbox in both languages',
     }
   }
 });
+test('project credit stays separate from the viewer name in both languages',async()=>{
+  const data=await archive({minute_watched:'day,channel_name,minutes_watched_unadjusted,content_mode,game_name\n2026-03-01,alpha,80,live,Music'});
+  data.metadata.Username='sample_viewer';
+  for (const lang of ['ru','en']) {
+    const view=screen(data,'viewer',lang);
+    const page=view.page();
+    assert.equal(view.byline,'made by addefan');
+    assert.match(page,/<small lang="en">made by addefan<\/small>/);
+    assert.match(page,/<h1>sample_viewer<\/h1>/);
+    assert.match(page,/github\.com\/Addefan\/twitch-enhanced-recap/);
+  }
+});
 test('single-file builder excludes personal fixtures',()=>{
   const html=fs.readFileSync(path.join(__dirname,'../Twitch-Recap.html'),'utf8');
   assert.doesNotMatch(html,/window\.RECAP_DEMO\s*=|window\.SHEETS\s*=|window\.personalArt\s*=|window\.personalData\s*=/i);

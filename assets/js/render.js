@@ -79,10 +79,12 @@ window.RecapView = function (state) {
     });
   }
   const uploader=t('Загрузить ZIP','Load ZIP'), save=t('Скачать итоги','Download recap');
+  const author='addefan', byline='made by '+author;
+  const credit=`<small>${t('Неофициальный проект от','Unofficial fan project by')} <a class="author" href="https://github.com/Addefan/twitch-enhanced-recap" target="_blank" rel="noopener noreferrer">${author}</a> · #TwitchRecap</small>`;
   function header() {
     const dual=r?.broadcaster && (r.available.chat || r.available.watch);
     return `<header>
-      <div class="brand"><img data-art="twitch" alt="Twitch"><span>Recap ${r?.recapYear || 2026}</span></div>
+      <div class="brand"><img data-art="twitch" alt="Twitch"><span>Recap ${r?.recapYear || 2026}<small lang="en">${byline}</small></span></div>
       ${dual?`<nav class="tabs segment" aria-label="${t('Роль','Role')}">
         <button data-act="viewer" aria-pressed="${!stream}">${icon('eye')}${t('Зритель','Viewer')}</button>
         <button data-act="streamer" aria-pressed="${stream}">${icon('live')}${t('Стример','Streamer')}</button>
@@ -187,7 +189,7 @@ window.RecapView = function (state) {
       <button class="outline" data-act="settings">${t('Настройки','Settings')}</button></div>
       <div><button data-act="method">${t('Как считали','How we counted')}</button>
       <button data-act="how">${t('Где взять архив','How to export')}</button></div>
-      <small>${t('Неофициальный проект','Unofficial fan project')} · #TwitchRecap</small>
+      ${credit}
     </footer>`;
   }
   function landing() {
@@ -195,7 +197,7 @@ window.RecapView = function (state) {
       <p>${t('Откройте ZIP из Twitch, чтобы узнать, сколько времени вы провели на каждом канале и сколько сообщений отправили в чат.','Open your Twitch ZIP to see how much time you spent on each channel and how many messages you sent.')}</p>
       ${fileBox()}
       <button class="guide" data-act="how">${t('Где взять архив?','How do I get my ZIP?')}</button>
-      <small>${t('Неофициальный проект','Unofficial fan project')} · #TwitchRecap</small>
+      ${credit}
     </main>`;
   }
   function fileBox() {
@@ -279,5 +281,5 @@ window.RecapView = function (state) {
       case 'settings':return settings();
     }
   }
-  return {page,hydrate,detail,rows,pop,rhythm,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName};
+  return {page,hydrate,detail,rows,pop,rhythm,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName,byline};
 };

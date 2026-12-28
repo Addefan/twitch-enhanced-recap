@@ -1,5 +1,7 @@
 # Twitch Enhanced Recap 2026
 
+made by [addefan](https://github.com/Addefan)
+
 [Скачать Twitch-Recap.html](https://github.com/Addefan/twitch-enhanced-recap/raw/refs/heads/main/Twitch-Recap.html) · [English](#english)
 
 Сколько часов вы провели у каждого стримера и сколько сообщений написали в его чате? Откройте скачанный HTML в браузере и выберите ZIP с историей Twitch. Вход в Twitch для просмотра итогов не нужен. Интерфейс и карточки для публикации доступны на русском и английском.

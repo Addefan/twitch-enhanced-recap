@@ -113,6 +113,7 @@ a {color:var(--purple)}
 header,.brand,.actions,.segment,footer>div,.save-actions {display:flex;align-items:center}
 header {width:min(100%,1700px);margin:auto;justify-content:space-between;padding:clamp(19px,2vw,32px) 3.3% 0;position:relative;color:white;gap:18px}
 .brand {gap:12px;white-space:nowrap}
+.brand small {display:none}
 .brand img {display:block;width:clamp(105px,9vw,145px)}
 .brand span {font-size:clamp(17px,1.43vw,23px);line-height:1.1;letter-spacing:-.035em;font-weight:570;background:#9146ff;padding:.49em .85em;border-radius:100px}
 .actions {gap:12px;margin-left:auto}
@@ -207,6 +208,9 @@ h1 {font-size:clamp(48px,4.55vw,75px);line-height:1.04;letter-spacing:-.05em;fon
 footer {padding:52px 14px 36px;text-align:center;color:#fff}
 footer>div {justify-content:center;gap:23px;margin-bottom:26px}
 footer small {color:#eed8ff}
+.author {color:inherit;font-weight:650;text-decoration:none}
+.author:hover,.author:focus-visible {text-decoration:underline}
+.author:focus-visible {outline-color:var(--yellow)}
 footer>div+div button:hover,.guide:hover {text-decoration:underline}
 .blank {padding:60px 20px}
 .blank .more {display:flex;margin:14px auto 0}
@@ -487,6 +491,8 @@ dd {font-size:23px;font-weight:620;margin:3px 0}
   header .actions,nav.tabs,footer,dialog,.more,.period .icon,.glasses,.keyboard,.live,.streamer::after {display:none!important}
   .content {width:96%}
   header {padding-top:10px}
+  header .brand span {background:none;padding:0;text-align:center;font-size:18px;font-weight:610}
+  .brand small {display:block;margin-top:2px;color:#f5dafa;font-size:13px;font-weight:520;letter-spacing:-.025em}
   .stage {top:0;height:200px}
   .profile {padding:5px}
   .avatar {width:70px}
@@ -1803,10 +1809,12 @@ window.RecapView = function (state) {
     });
   }
   const uploader=t('Загрузить ZIP','Load ZIP'), save=t('Скачать итоги','Download recap');
+  const author='addefan', byline='made by '+author;
+  const credit=`<small>${t('Неофициальный проект от','Unofficial fan project by')} <a class="author" href="https://github.com/Addefan/twitch-enhanced-recap" target="_blank" rel="noopener noreferrer">${author}</a> · #TwitchRecap</small>`;
   function header() {
     const dual=r?.broadcaster && (r.available.chat || r.available.watch);
     return `<header>
-      <div class="brand"><img data-art="twitch" alt="Twitch"><span>Recap ${r?.recapYear || 2026}</span></div>
+      <div class="brand"><img data-art="twitch" alt="Twitch"><span>Recap ${r?.recapYear || 2026}<small lang="en">${byline}</small></span></div>
       ${dual?`<nav class="tabs segment" aria-label="${t('Роль','Role')}">
         <button data-act="viewer" aria-pressed="${!stream}">${icon('eye')}${t('Зритель','Viewer')}</button>
         <button data-act="streamer" aria-pressed="${stream}">${icon('live')}${t('Стример','Streamer')}</button>
@@ -1911,7 +1919,7 @@ window.RecapView = function (state) {
       <button class="outline" data-act="settings">${t('Настройки','Settings')}</button></div>
       <div><button data-act="method">${t('Как считали','How we counted')}</button>
       <button data-act="how">${t('Где взять архив','How to export')}</button></div>
-      <small>${t('Неофициальный проект','Unofficial fan project')} · #TwitchRecap</small>
+      ${credit}
     </footer>`;
   }
   function landing() {
@@ -1919,7 +1927,7 @@ window.RecapView = function (state) {
       <p>${t('Откройте ZIP из Twitch, чтобы узнать, сколько времени вы провели на каждом канале и сколько сообщений отправили в чат.','Open your Twitch ZIP to see how much time you spent on each channel and how many messages you sent.')}</p>
       ${fileBox()}
       <button class="guide" data-act="how">${t('Где взять архив?','How do I get my ZIP?')}</button>
-      <small>${t('Неофициальный проект','Unofficial fan project')} · #TwitchRecap</small>
+      ${credit}
     </main>`;
   }
   function fileBox() {
@@ -2003,7 +2011,7 @@ window.RecapView = function (state) {
       case 'settings':return settings();
     }
   }
-  return {page,hydrate,detail,rows,pop,rhythm,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName};
+  return {page,hydrate,detail,rows,pop,rhythm,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName,byline};
 };
 
 </script>
@@ -2054,7 +2062,8 @@ window.makePoster = async function (state, view) {
   for(const [offset,color] of [[0,'#ff4328'],[.32,'#fc2547'],[.7,'#fc14cd'],[1,'#8107ac']])bg.addColorStop(offset,color);
   c.fillStyle=bg;c.fillRect(0,0,1600,2000);
   c.drawImage(logo,52,48,222,75);
-  text('Recap '+r.recapYear,423,85,43,570,'white');
+  text('Recap '+r.recapYear,423,64,44,610,'white');
+  text(view.byline,423,109,32,520,'#f5dafa');
   c.drawImage(die,-338,144,750,750);
   c.save();c.translate(1820,-160);c.scale(-1,1);c.drawImage(pad,0,0,780,780);c.restore();
   star(651,167,46,.31);star(605,213,22,.24);star(1312,429,52,-.26);star(1376,492,28,-.18);
