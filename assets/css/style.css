@@ -95,6 +95,9 @@ a {color:var(--action)}
   content:"";position:absolute;inset:0 0 auto;z-index:-3;
   height:clamp(1100px,105vw,1600px);
   background:var(--wash);
+  /* Fade the oversized radial gradients into the page before this layer ends. */
+  -webkit-mask-image:linear-gradient(#000 75%,transparent 100%);
+  mask-image:linear-gradient(#000 75%,transparent 100%);
 }
 .stage {position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(100%,1700px);height:clamp(330px,28vw,440px);pointer-events:none;z-index:-1}
 .prop,.shine {position:absolute;display:block;user-select:none;pointer-events:none}
