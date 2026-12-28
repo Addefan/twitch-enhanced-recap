@@ -47,7 +47,7 @@
   -webkit-font-smoothing:antialiased;
 }
 * { box-sizing:border-box }
-html { background:#6505a2; scrollbar-color:#f7baff80 transparent }
+html { background:#6505a2; scrollbar-color:#f7baff80 transparent; scrollbar-gutter:stable }
 body,h1,h2,p {margin:0}
 [hidden] {display:none!important}
 button,input,select {font:inherit;color:inherit;letter-spacing:inherit}
@@ -175,7 +175,9 @@ h1 {font-size:clamp(48px,4.55vw,75px);line-height:1.04;letter-spacing:-.05em;fon
 .month div {font-size:16px;color:#554775}
 .records {padding-block:30px}
 .keyboard,.live {width:clamp(165px,17vw,270px);left:-9%;top:-65px;rotate:-16deg}
-.keyboard {max-width:202px;left:-6%}
+@media(min-width:761px) {
+  .keyboard {--size:clamp(165px,17vw,264px);width:var(--size);top:calc(-.4 * var(--size));left:-8%}
+}
 .facts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:32px 18px;margin:37px 0 16px}
 .facts strong {display:block;font-size:clamp(32px,3vw,48px);font-weight:620;letter-spacing:-.05em;margin:4px 0;overflow-wrap:anywhere}
 .facts span {font-size:17px}
