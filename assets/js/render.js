@@ -176,8 +176,56 @@ window.RecapView = function (state) {
       ${selected.leader ? `<div>${t('Больше всего смотрели','Most watched')} <b>${esc(channel(selected.leader))}</b> · ${duration(selected.leaderMinutes)}</div>`:''}</div>
     </section>`;
   }
+  const weekdays=t(['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],['Mon','Tue','Wed','Thu','Fri','Sat','Sun']);
+  const clock=h=>String(h%24).padStart(2,'0')+':00';
+  const hourRange=h=>clock(h)+'–'+clock(h+1);
+  const activity=r?.chatActivity;
+  const zone=activity?.zone
+    ? new Intl.DateTimeFormat(locale,{timeZone:activity.zone,timeZoneName:'shortGeneric'}).formatToParts().find(p=>p.type==='timeZoneName')?.value||activity.zone
+    : t('Время из архива','Export time');
+  const slotLabel=i=>weekdays[Math.floor(i/24)]+', '+hourRange(i%24)+' · '+chats(activity.cells[i].count);
+  function slotDetails(i) {
+    const {leader}=activity.cells[i];
+    return `<strong>${slotLabel(i)}</strong><small>${leader.key?
+      t('Больше всего у','Most sent in')+' <b>'+esc(channel(leader.key))+'</b> · '+num(leader.value):'&nbsp;'}</small>`;
+  }
+  function chatClock() {
+    if(!activity) return '';
+    const {cells,prime,peak,total}=activity;
+    const selected=state.slot??peak;
+    const max=cells[peak].count;
+    const title=t('Чат по часам','Chat activity by hour');
+    const legend=[0,1,2,3,4,5,6].map(i=>`<i class="shade-${i}"></i>`).join('');
+    const days=weekdays.map((name,i)=>`<span style="--x:1;--y:${i+2}">${name}</span>`).join('');
+    const hours=Array.from({length:24},(_,i)=>`<span class="hour" style="--x:${i+2};--y:1">${String(i).padStart(2,'0')}</span>`).join('');
+    const slots=cells.map((cell,i)=>{
+      const shade=cell.count?Math.ceil(6*Math.sqrt(cell.count/max)):0;
+      return `<button class="shade-${shade}" data-slot="${i}" style="--x:${i%24+2};--y:${Math.floor(i/24)+2}"
+        aria-label="${slotLabel(i)}" aria-pressed="${i===selected}" tabindex="${i===selected?0:-1}"></button>`;
+    }).join('');
+    return `<section class="paper chat-clock">
+      ${label(title)}
+      <div class="clock-layout">
+        <div class="prime-time">
+          <span>${t('Самые активные три часа','Busiest three hours')}</span>
+          <strong>${clock(prime.hour)}–${clock(prime.hour+3)}</strong>
+          <div>${chats(prime.count)} · ${num(100*prime.count/total)}%</div>
+          <small>${esc(zone)}${total!==r.chatsSent?' · '+t('С отметкой времени','Timestamped')+' '+num(total)+' / '+num(r.chatsSent):''}</small>
+        </div>
+        <div class="clock-chart">
+          <div class="heatmap" role="group" aria-label="${title}">${days}${hours}${slots}</div>
+          <div class="clock-base">
+            <div class="slot-details" aria-live="polite">${slotDetails(selected)}</div>
+            <div class="scale" aria-hidden="true">${t('Меньше','Less')}${legend}${t('Больше','More')}</div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
   function records() {
     const st = r.longestStreak;
+    const leader=r.streakLeader, streak=leader?.watchStreak;
+    const record=activity?.record;
     const chat = r.daily.reduce((a,b)=>a.chats>b.chats?a:b);
     const facts = [
       [t('Дней подряд на Twitch','Longest streak in days'),num(st.days),day(st.start,false)+' – '+day(st.end,false)],
@@ -185,7 +233,9 @@ window.RecapView = function (state) {
       chat.chats && [t('Больше всего сообщений за день','Most chats in one day'),num(chat.chats),day(chat.date)],
       r.topChatChannel && [t('Самый активный чат','Most active chat'),esc(channel(r.topChatChannel.key)),chats(r.topChatChannel.chats)],
       r.minutesWatched && [t('Рекорд по времени за день','Most hours in one day'),duration(r.busiestDay.minutes),day(r.busiestDay.date)+t(' · с учётом параллельных просмотров',' · includes simultaneous streams')],
-      r.channelsWatched && [t('Просмотрено каналов','Channels watched'),num(r.channelsWatched),t('Категорий','Categories')+' · '+num(r.categoriesWatched)]
+      r.channelsWatched && [t('Просмотрено каналов','Channels watched'),num(r.channelsWatched),t('Категорий','Categories')+' · '+num(r.categoriesWatched)],
+      record && [t('Рекорд сообщений за час','Most messages in one hour'),num(record.count),day(record.day)+' · <time>'+hourRange(record.hour)+'</time> · '+esc(zone)],
+      streak && [t('Дней подряд на одном канале','Longest channel streak in days'),num(streak.days),esc(channel(leader.key))+' · '+day(streak.start,false)+(streak.days>1?' – '+day(streak.end,false):'')]
     ].filter(Boolean);
     return `<section class="paper records">${prop('keyboard')}${label(t('Личные рекорды','Personal highlights'))}
     <div class="facts">${facts.map(([k,v,d])=>`<div><span>${k}</span><strong>${v}</strong><small>${d}</small></div>`).join('')}</div></section>`;
@@ -224,7 +274,7 @@ window.RecapView = function (state) {
   }
   function page() {
     return `<div class="scene ${!r?'welcome':''}">${art()}${header()}
-    ${r?`<main class="content">${intro()}${stream?broadcast():r.daysVisited?channels()+categories()+rhythm()+records():`<section class="paper blank">${t('За этот период нет активности.','No activity in this period.')} <button class="more" data-act="settings">${t('Выбрать даты','Change dates')}</button></section>`}</main>${footer()}`:landing()}</div>`;
+    ${r?`<main class="content">${intro()}${stream?broadcast():r.daysVisited?channels()+categories()+rhythm()+chatClock()+records():`<section class="paper blank">${t('За этот период нет активности.','No activity in this period.')} <button class="more" data-act="settings">${t('Выбрать даты','Change dates')}</button></section>`}</main>${footer()}`:landing()}</div>`;
   }
   function frame(title,body) {
     return `<div class="dialog-header"><h2 id="modal-title">${title}</h2><button class="dismiss" data-act="close" aria-label="${t('Закрыть','Close')}">${icon('close')}</button></div>${body}`;
@@ -237,6 +287,8 @@ window.RecapView = function (state) {
     ];
     if(s.minutes) stats.push([t('Прямые эфиры','Live'),duration(s.liveMinutes)],[t('Записи','VODs'),duration(s.vodMinutes)],
       [t('Доля просмотров','Watch time share'),num(s.share*100)+'%'],[t('Первый просмотр за период','First watch in period'),day(s.first)]);
+    if(s.days) stats.push([t('Дней просмотра подряд','Longest watch streak in days'),num(s.watchStreak.days)]);
+    if(r.chatsSent) stats.push([t('Доля всех сообщений','Share of all messages'),num(100*s.chats/r.chatsSent)+'%']);
     return frame(esc(channel(s.key)),`<div class="detail">${visual('channels',s.key,channel(s.key))}${s.topGame?`<b>${esc(s.topGame)}</b>`:''}</div>
       <dl>${stats.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
       ${back?`<button data-act="back" class="more">${icon('back')}${t('Все каналы','All channels')}</button>`:''}`);
@@ -287,6 +339,7 @@ window.RecapView = function (state) {
         <li>${t('Скачайте ZIP по ссылке из письма Twitch. Нажмите','Download the ZIP from the Twitch email. Click')} ${control(uploader)} ${t('и выберите файл без распаковки.','and select the ZIP without unzipping it.')}</li></ol>
         <button class="primary" data-act="browse">${uploader}</button>`);
       case 'method':return frame(t('Как считали','How we counted'),`<p>${dates}</p>
+        ${activity?`<p>${t('Для графика чата и рекорда за час используем местное время из time_utc, если оно доступно. Иначе показываем часы из архива. Суммируем сообщения по дням недели и часам. Самые активные три часа могут пересекать полночь.','The chat chart and hourly record use local time converted from time_utc when available, otherwise the time in the export. We add up messages by weekday and hour. The busiest three hours can cross midnight.')}</p>`:''}
         <p>${t('Границы включены. Берём даты из столбцов day и time без перевода в другой часовой пояс. Для годовых итогов считаем с 1 ноября по 31 октября.','Both dates count. We use day and time as exported, without converting time zones. The annual view covers November 1 through October 31.')}</p>
         <p>${t('Суммируем минуты прямых эфиров и, если отмечено в настройках, их записей. Одновременные просмотры складываются. Вверху округляем до целых часов.','We sum minutes of live streams and optional archived broadcasts. Simultaneous streams count separately. The headline rounds to whole hours.')}</p>
         <p>${t('Считаем непустые сообщения один раз по msg_id. При дублях берём канал, где id в тегах совпадает с msg_id. День засчитывается за просмотр, чат или открытие страницы. Прочерк означает, что в архиве нет нужного файла.','Each nonempty message counts once per msg_id. For duplicates we prefer the channel where the tag id matches msg_id. Watching, chatting or opening a page counts as a visit. A dash means that file is missing.')}</p>
@@ -298,5 +351,5 @@ window.RecapView = function (state) {
       case 'settings':return settings();
     }
   }
-  return {page,hydrate,detail,rows,pop,rhythm,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName,byline,title};
+  return {page,hydrate,detail,rows,pop,rhythm,slotDetails,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName,byline,title};
 };

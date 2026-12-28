@@ -15,7 +15,8 @@ See how much time you spent watching each streamer and how many messages you sen
 ## Explore your recap
 
 - Click the dates below your name to pick a recap year, the full export or a custom range. A year appears if it has at least one dated event. For partial years, only the activity in your archive counts.
-- Select a streamer to see live and recorded viewing time, days watched, days in chat and your top category. **All channels** includes channels where you only chatted.
+- Select a streamer to see live and recorded viewing time, days watched, days in chat, your top category, your longest streak of viewing days and the channel’s share of your messages. **All channels** includes channels where you only chatted.
+- In **Chat activity by hour**, select a weekday and hour to see how many messages you sent and which channel received the most. You can also use the arrow keys. The summary shows your busiest three consecutive hours across the whole period.
 - Select a bar to see the leading channel, watch time and messages for that month. Ranges of up to 31 days show daily totals.
 - Open **Top emotes** to see how often you used each Twitch emote. Animated emotes play on the page. PNG and PDF exports show still images.
 - The **Streamer** tab appears when the selected period includes your own broadcast data. A dash means the archive lacks a required file.
@@ -30,6 +31,8 @@ The page reads the archive in your browser. The ZIP and message text stay on you
 - Watch time adds up positive minutes from live streams and archived broadcasts. You can exclude recordings in settings. Simultaneous streams can add up to more than 24 hours per day.
 - Each nonempty message counts once per `msg_id`. If copies appear in multiple chats, the row whose tag ID matches the message ID takes priority. Without IDs, each nonempty row counts once.
 - A visit is a day with a view, a chat message or a page open. Dates come directly from the export without conversion to the browser’s time zone.
+- The chat chart and hourly record use your browser’s local time when `time_utc` is available. Otherwise they use the recorded time. The selected date range stays the same. The hourly record counts one clock hour on one date. The three-hour total combines all dates and can cross midnight.
+- A channel streak counts consecutive days with watch time on the same channel. Multiple views on one day count once.
 - Streaming time is estimated from increases in `minutes_broadcast`. Missing samples and reconnects can affect the estimate.
 
 ## Build and test

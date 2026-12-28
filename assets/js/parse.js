@@ -455,6 +455,64 @@
     return { key: bestKey, value: bestValue < 0 ? 0 : bestValue };
   }
 
+  function longestRun(days) {
+    var best = { days: 0, start: '', end: '' };
+    var start, last, length = 0;
+    Array.from(days).sort().forEach(function (day) {
+      if (!last || diffDays(last, day) !== 1) {
+        start = day;
+        length = 0;
+      }
+      length++;
+      if (length > best.days) best = { days: length, start: start, end: day };
+      last = day;
+    });
+    return best;
+  }
+
+  // Filter and deduplicate by the original export dates first. Only the chat
+  // clock uses local time, never the annual totals or channel streaks.
+  function chatActivity(rows) {
+    var stamp = /^(\d{4}-\d{2}-\d{2})[ T]([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+]00:?00)?$/;
+    var local = rows.some(function (r) { return stamp.test(r.time_utc); });
+    var slots = Array.from({length:168},function () { return {count:0,channels:new Map()}; });
+    var hours = new Array(24).fill(0);
+    var buckets = new Map(), total = 0;
+    rows.forEach(function (row) {
+      var m = stamp.exec(local ? row.time_utc : row.time);
+      if (!m || !isDateKey(m[1])) return;
+      var utc = Date.parse(m[1]+'T'+m[2]+':'+m[3]+':00Z');
+      var offset = local ? new Date(utc).getTimezoneOffset() : 0;
+      var clock = new Date(utc - offset * 60000);
+      var weekday = (clock.getUTCDay()+6)%7, hour = clock.getUTCHours();
+      var cell = slots[weekday*24+hour];
+      cell.count++;
+      if (norm(row.channel)) bump(cell.channels,norm(row.channel),1);
+      hours[hour]++;
+      total++;
+      // Separate repeated clock hours when daylight saving time ends.
+      var key = clock.toISOString().slice(0,13)+'/'+offset;
+      bump(buckets,key,1);
+    });
+    if (!total) return null;
+    var best = topEntry(buckets);
+    var cells = slots.map(function (slot) {
+      return {count:slot.count,leader:topEntry(slot.channels)};
+    });
+    var peak = cells.reduce(function (a,c,i) { return c.count>cells[a].count?i:a; },0);
+    // Compare the same three clock hours across all dates, including midnight.
+    var prime = {hour:0,count:0};
+    hours.forEach(function (n,i) {
+      var count = n + hours[(i+1)%24] + hours[(i+2)%24];
+      if (count > prime.count) prime = {hour:i,count:count};
+    });
+    return {
+      total:total, cells:cells, peak:peak, prime:prime,
+      zone:local ? Intl.DateTimeFormat().resolvedOptions().timeZone : null,
+      record:{day:best.key.slice(0,10),hour:Number(best.key.slice(11,13)),count:best.value}
+    };
+  }
+
   // A broadcast counter is cumulative. Attribute each increment to the
   // category reported at that sample. Do not count elapsed time twice.
   function broadcasts(rows, start, end, gameDisplay) {
@@ -730,6 +788,7 @@
         vodMinutes: c.vodMinutes,
         chats: c.chats,
         days: c.days.size,
+        watchStreak: longestRun(c.days),
         chatDays: c.chatDays.size,
         first: c.first,
         last: c.last,
@@ -788,25 +847,10 @@
       }
     });
 
-    /* ---- longest streak of visited days ---- */
-    var sortedDays = Array.from(visitedDays).sort();
-    var longestStreak = { days: 0, start: '', end: '' };
-    var runStart = '';
-    var runLength = 0;
-    var prev = '';
-    sortedDays.forEach(function (day) {
-      if (!prev || diffDays(prev, day) === 1) {
-        if (!runStart) runStart = day;
-        runLength += 1;
-      } else {
-        runStart = day;
-        runLength = 1;
-      }
-      if (runLength > longestStreak.days) {
-        longestStreak = { days: runLength, start: runStart, end: day };
-      }
-      prev = day;
-    });
+    var streakLeader = allChannels.reduce(function (best,channel) {
+      if (!channel.days) return best;
+      return !best || channel.watchStreak.days>best.watchStreak.days ? channel : best;
+    },null);
 
     /* ---- misc ---- */
     var channelsWatched = channelList.length;
@@ -848,7 +892,9 @@
       topEmotes: topEmotes,
       topChatChannel: topChatChannel,
       busiestDay: busiestDay,
-      longestStreak: longestStreak,
+      longestStreak: longestRun(visitedDays),
+      streakLeader: streakLeader,
+      chatActivity: chatActivity(chatRows),
       daily: Array.from(byDay.values()),
       monthly: Array.from(byMonth.values()),
       weekdayChats: weekdayChats,

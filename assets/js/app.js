@@ -31,7 +31,7 @@
       state.images={channels:{},games:{}};
       state.bitmaps.clear();
     }
-    Object.assign(state,{raw:data,info,options,recap,online,metric:recap.minutesWatched?'minutes':'chats'});
+    Object.assign(state,{raw:data,info,options,recap,online,slot:recap.chatActivity?.peak,metric:recap.minutesWatched?'minutes':'chats'});
     if(newFile || !recap.broadcaster) state.tab='viewer';
     if(recap.broadcaster && !recap.daysVisited) state.tab='streamer';
     selectPeak();
@@ -136,6 +136,37 @@
     region.querySelector('.month').innerHTML=template.content.querySelector('.month').innerHTML;
     region.querySelectorAll('[data-point]').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
   }
+  function showSlot(index) {
+    $('.slot-details').innerHTML=view.slotDetails(index);
+  }
+  function selectSlot(button) {
+    const previous=$('.heatmap [aria-pressed=true]');
+    previous.tabIndex=-1;
+    previous.setAttribute('aria-pressed','false');
+    button.tabIndex=0;
+    button.setAttribute('aria-pressed','true');
+    state.slot=Number(button.dataset.slot);
+    showSlot(state.slot);
+  }
+  app.addEventListener('pointerover',e=>{
+    if(e.pointerType==='mouse' && e.target.dataset.slot!=null) showSlot(+e.target.dataset.slot);
+  });
+  app.addEventListener('pointerout',e=>{
+    if(e.target.closest('.heatmap') && !e.relatedTarget?.closest?.('.heatmap')) showSlot(state.slot);
+  });
+  app.addEventListener('keydown',e=>{
+    if(e.target.dataset.slot==null) return;
+    const vertical=matchMedia('screen and (max-width:620px)').matches;
+    const dx=vertical?24:1, dy=vertical?1:24;
+    const step={ArrowLeft:-dx,ArrowRight:dx,ArrowDown:dy,ArrowUp:-dy}[e.key];
+    if(!step) return;
+    e.preventDefault();
+    const index=+e.target.dataset.slot, next=index+step;
+    if(next<0||next>=168||Math.abs(step)===1&&Math.floor(index/24)!==Math.floor(next/24)) return;
+    const target=$('[data-slot="'+next+'"]');
+    selectSlot(target);
+    target.focus();
+  });
   document.addEventListener('click',e=>{
     if(e.target===modal) {
       const b=modal.getBoundingClientRect();
@@ -145,6 +176,7 @@
     const el=e.target.closest('button');
     if(!el)return;
     if(el.dataset.channel)return open('detail',Number(el.dataset.channel));
+    if(el.dataset.slot!=null)return selectSlot(el);
     if(el.dataset.point!=null)return point(+el.dataset.point);
     const action=el.dataset.act;
     if(!action)return;

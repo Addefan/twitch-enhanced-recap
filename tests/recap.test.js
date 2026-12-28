@@ -163,3 +163,48 @@ test('landing page has no fixed year and uses the archive action',()=>{
   assert.match(view.page(),/Загрузить архив/);
   assert.doesNotMatch(view.page()+view.pop('how'),/20[0-9]{2} год|Recap 20[0-9]{2}|Загрузить ZIP/);
 });
+
+test('chat slots use deduplicated messages, cross midnight and never treat dates as midnight',async()=>{
+  const data=await archive({
+    chat_messages:'time,channel,body,msg_id,filtered_tags\n2024-12-29 22:30:00,alpha,Hi,a,id=a\n2024-12-29 23:00:00,beta,Hi,b,id=copy\n2024-12-29 23:00:00,alpha,Hi,b,id=b\n2024-12-29 23:59:59,alpha,Hi,c,id=c\n2024-12-30 00:01:00,alpha,Hi,d,id=d\n2024-12-30 12:00:00,beta,Hi,e,id=e\n2024-12-30,beta,Hi,f,id=f'
+  });
+  const result=parse.computeRecap(data,parse.detectWindow(data));
+  const clock=result.chatActivity;
+  assert.equal(result.chatsSent,6);
+  assert.equal(clock.total,5);
+  assert.equal(clock.zone,null);
+  assert.deepEqual(clock.prime,{hour:22,count:4});
+  assert.equal(clock.peak,167);
+  assert.deepEqual(clock.cells[167],{count:2,leader:{key:'alpha',value:2}});
+  assert.equal(clock.cells[0].count,1);
+  assert.deepEqual(clock.record,{day:'2024-12-29',hour:23,count:2});
+  const html=screen(data).page();
+  assert.equal(html.match(/data-slot="/g).length,168);
+  assert.match(html,/22:00–01:00/);
+  assert.match(screen(data,'viewer','en').page(),/Chat activity by hour/);
+  assert.equal(parse.computeRecap(data,{start:'2024-12-30',end:'2024-12-30'}).chatActivity.total,2);
+  assert.equal(parse.computeRecap({chatMessages:[{time:'2024-12-30',body:'Hi',channel:'alpha'}]},{start:'2024-12-30',end:'2024-12-30'}).chatActivity,null);
+});
+test('UTC hours are localized after filtering by the original export date',()=>{
+  const data={chatMessages:[{time:'2024-10-31 16:30:00',time_utc:'2024-10-31T23:30:00Z',channel:'alpha',body:'Hi'}]};
+  const r=parse.computeRecap(data,{start:'2024-10-31',end:'2024-10-31'});
+  const local=new Date('2024-10-31T23:30:00Z');
+  assert.equal(r.chatActivity.zone,Intl.DateTimeFormat().resolvedOptions().timeZone);
+  assert.equal(r.chatActivity.record.hour,local.getHours());
+  assert.equal(r.chatActivity.peak,((local.getDay()+6)%7)*24+local.getHours());
+  assert.equal(r.daily[0].chats,1);
+  assert.equal(parse.computeRecap(data,{start:'2024-11-01',end:'2024-11-01'}).chatsSent,0);
+});
+test('channel streaks ignore duplicates, gaps and chats, and honor the VOD setting',async()=>{
+  const data=await archive({
+    minute_watched:'day,channel_name,minutes_watched_unadjusted,content_mode,game_name\n2024-03-01,alpha,40,live,Music\n2024-02-28,alpha,50,live,Music\n2024-02-28,alpha,20,live,Music\n2024-02-29,alpha,5,vod,Music\n2024-03-02,beta,500,live,Music',
+    chat_messages:'time,channel,body,msg_id\n2024-03-02,alpha,hello,1\n2024-03-02,beta,hi,2'
+  });
+  const info=parse.detectWindow(data), recap=parse.computeRecap(data,info);
+  assert.equal(recap.streakLeader.key,'alpha');
+  assert.deepEqual(recap.streakLeader.watchStreak,{days:3,start:'2024-02-28',end:'2024-03-01'});
+  assert.equal(recap.longestStreak.days,4);
+  assert.equal(parse.computeRecap(data,{...info,includeVods:false}).streakLeader.watchStreak.days,1);
+  assert.match(screen(data).detail(recap.streakLeader,false),/50%/);
+  assert.doesNotMatch(screen(data).page(),/data-slot=/);
+});
