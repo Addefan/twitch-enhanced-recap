@@ -102,3 +102,22 @@ test('single-file builder excludes personal fixtures',()=>{
   const html=fs.readFileSync(path.join(__dirname,'../Twitch-Recap.html'),'utf8');
   assert.doesNotMatch(html,/window\.RECAP_DEMO\s*=|window\.SHEETS\s*=|window\.personalArt\s*=|window\.personalData\s*=/i);
 });
+
+test('Twitch emotes play as native images in both the highlight and the list',async()=>{
+  const data=await archive({chat_messages:'time,channel,body,msg_id,filtered_tags\n2024-06-10 02:00:00,alpha,Wave,1,emotes=emotesv2_test:0-3'});
+  const info=parse.detectWindow(data), recap=parse.computeRecap(data,info);
+  const state={recap,info,options:{includeVods:true},images:{channels:{},games:{}},index:0,metric:'chats'};
+  assert.doesNotMatch(RecapView(state).page(),/data-emote=/);
+  const view=RecapView({...state,online:true});
+  for (const html of [view.page(),view.pop('emotes')]) {
+    assert.ok(html.includes('data-emote="'+parse.emoteUrl('emotesv2_test')+'"'));
+    assert.doesNotMatch(html,/<canvas data-kind="emotes"/);
+  }
+  const fallback={hidden:false}, image={dataset:{emote:'test.gif'},hidden:true,previousElementSibling:fallback};
+  view.hydrate({querySelectorAll:s=>s==='img[data-emote]'?[image]:[]});
+  assert.equal(image.src,'test.gif');
+  assert.equal(fallback.hidden,false);
+  image.onload();
+  assert.equal(image.hidden,false);
+  assert.equal(fallback.hidden,true);
+});

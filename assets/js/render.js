@@ -45,6 +45,11 @@ window.RecapView = function (state) {
   }
   function visual(kind,key,name,index=0) {
     const img = picture(kind,key);
+    // Let the browser play Twitch's native animation. Only snapshots and
+    // cropped sprite sheets belong on a canvas.
+    if(kind==='emotes' && img && !img.crop) {
+      return `<span class="picture emotes" aria-hidden="true">${prop('heart','emote-fallback')}<img hidden alt="" data-emote="${esc(img.src)}"></span>`;
+    }
     if (!img && kind==='games') {
       const item=['controller','dice','glasses','crown','keyboard'][index];
       return '<span class="picture games offline" aria-hidden="true">'+prop(item,'tile')+'</span>';
@@ -72,6 +77,13 @@ window.RecapView = function (state) {
   }
   function hydrate(root) {
     root.querySelectorAll('img[data-art]').forEach(im=>im.src=ART[im.dataset.art]);
+    root.querySelectorAll('img[data-emote]').forEach(im=>{
+      im.onload=()=>{
+        im.previousElementSibling.hidden=true;
+        im.hidden=false;
+      };
+      im.src=im.dataset.emote;
+    });
     root.querySelectorAll('canvas[data-kind]').forEach(async canvas=>{
       const {kind,key}=canvas.dataset;
       canvas.width=300; canvas.height=kind==='games'?400:300;

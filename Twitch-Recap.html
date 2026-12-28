@@ -140,6 +140,7 @@ header button:focus-visible,footer button:focus-visible,.period:focus-visible {o
 .picture>span {position:absolute;overflow-wrap:anywhere;max-width:95%}
 .picture canvas {width:100%;height:100%;display:block;position:relative}
 .picture.emotes {background:transparent;border-radius:0}
+.picture.emotes img {position:static;width:100%;height:100%;object-fit:contain}
 h1 {font-size:clamp(48px,4.55vw,75px);line-height:1.04;letter-spacing:-.05em;font-weight:630;overflow-wrap:anywhere;margin:12px 0 6px}
 .period {font-size:clamp(15px,1.29vw,20px);padding:6px 12px;border-radius:50px;gap:9px;font-weight:520;letter-spacing:-.018em}
 .period:hover {background:#5b004944}
@@ -158,10 +159,12 @@ h1 {font-size:clamp(48px,4.55vw,75px);line-height:1.04;letter-spacing:-.05em;fon
 .favorites {padding-inline:1.9%;padding-bottom:1.15%}
 .glasses {width:clamp(190px,19vw,300px);right:-9.8%;top:0;transform:translateY(-49%) rotate(-7deg);z-index:2}
 .top {display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));margin:clamp(18px,1.55vw,26px) auto 10px;max-width:calc(var(--count)*245px)}
-.streamer {flex-direction:column;gap:0;justify-content:flex-start;padding:4px 0 10px;min-width:0;border-radius:18px;position:relative}
+.streamer {flex-direction:column;gap:0;justify-content:flex-start;padding:14px 0 10px;min-width:0;border-radius:18px;position:relative}
 .streamer:hover {background:#dedbff8a}
 .face {display:block;width:clamp(86px,8.35vw,126px);position:relative;font-size:28px;transition:transform .22s}
-.streamer:hover .face {transform:translateY(-4px)}
+@media(min-width:761px) and (hover:hover) {
+  .streamer:hover .face {transform:translateY(-4px)}
+}
 .face b {position:absolute;bottom:-2%;right:0%;background:var(--yellow);border-radius:50%;width:29%;aspect-ratio:1;display:grid;place-items:center;font-size:clamp(16px,1.34vw,20px);font-weight:670;box-shadow:0 0 0 3px var(--paper);line-height:1}
 .info {display:flex;flex-direction:column;align-items:center;gap:6px;font-size:clamp(14px,1.21vw,18px);max-width:100%}
 .info strong {margin:13px 0 3px;font-size:clamp(19px,1.7vw,26px);font-weight:680;letter-spacing:-.035em;overflow-wrap:anywhere;line-height:1.05}
@@ -197,6 +200,7 @@ h1 {font-size:clamp(48px,4.55vw,75px);line-height:1.04;letter-spacing:-.05em;fon
 .month div {font-size:16px;color:#554775}
 .records {padding-block:30px}
 .keyboard,.live {width:clamp(165px,17vw,270px);left:-9%;top:-65px;rotate:-16deg}
+.keyboard {max-width:202px;left:-6%}
 .facts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:32px 18px;margin:37px 0 16px}
 .facts strong {display:block;font-size:clamp(32px,3vw,48px);font-weight:620;letter-spacing:-.05em;margin:4px 0;overflow-wrap:anywhere}
 .facts span {font-size:17px}
@@ -1775,6 +1779,11 @@ window.RecapView = function (state) {
   }
   function visual(kind,key,name,index=0) {
     const img = picture(kind,key);
+    // Let the browser play Twitch's native animation. Only snapshots and
+    // cropped sprite sheets belong on a canvas.
+    if(kind==='emotes' && img && !img.crop) {
+      return `<span class="picture emotes" aria-hidden="true">${prop('heart','emote-fallback')}<img hidden alt="" data-emote="${esc(img.src)}"></span>`;
+    }
     if (!img && kind==='games') {
       const item=['controller','dice','glasses','crown','keyboard'][index];
       return '<span class="picture games offline" aria-hidden="true">'+prop(item,'tile')+'</span>';
@@ -1802,6 +1811,13 @@ window.RecapView = function (state) {
   }
   function hydrate(root) {
     root.querySelectorAll('img[data-art]').forEach(im=>im.src=ART[im.dataset.art]);
+    root.querySelectorAll('img[data-emote]').forEach(im=>{
+      im.onload=()=>{
+        im.previousElementSibling.hidden=true;
+        im.hidden=false;
+      };
+      im.src=im.dataset.emote;
+    });
     root.querySelectorAll('canvas[data-kind]').forEach(async canvas=>{
       const {kind,key}=canvas.dataset;
       canvas.width=300; canvas.height=kind==='games'?400:300;
