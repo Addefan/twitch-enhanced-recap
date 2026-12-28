@@ -114,7 +114,7 @@ a {color:var(--action)}
 .b,.d,.f,.big {animation-delay:-2s}
 header,.brand,.actions,.segment,footer>div,.save-actions {display:flex;align-items:center}
 header {width:min(100%,1700px);margin:auto;justify-content:space-between;padding:clamp(19px,2vw,32px) 3.3% 0;position:relative;color:white;gap:18px}
-.brand {gap:12px;white-space:nowrap}
+.brand {gap:12px;white-space:nowrap;justify-self:start}
 .brand small {display:none}
 .brand img {display:block;width:clamp(105px,9vw,145px)}
 .brand span {font-size:clamp(17px,1.43vw,23px);line-height:1.1;letter-spacing:-.035em;font-weight:570;background:#9146ff;padding:.49em .85em;border-radius:100px}
@@ -343,6 +343,9 @@ form .check {display:flex;gap:10px;align-items:center;font-size:16px;font-weight
 input[type=checkbox] {width:19px;height:19px;accent-color:var(--action);cursor:pointer;flex:none;margin:0}
 #invalid {color:#b00046}
 dialog[data-panel=all] {width:min(765px,96%)}
+dialog[data-panel=license] {width:min(720px,94%)}
+dialog[data-panel=license] a {color:var(--action)}
+dialog[data-panel=license] pre {margin:18px 0 0;padding:14px;max-height:47svh;overflow:auto;overscroll-behavior:contain;background:white;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.55}
 .tools {display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}
 .tools label {position:relative}
 .tools label svg {position:absolute;top:50%;transform:translateY(-50%);left:14px;color:#5d5381}

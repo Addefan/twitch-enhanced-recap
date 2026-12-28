@@ -96,8 +96,33 @@ test('project credit stays separate from the viewer name in both languages',asyn
     assert.match(page,/github\.com\/Addefan\/twitch-enhanced-recap/);
   }
 });
-test('single-file builder excludes personal fixtures',()=>{
+test('AGPLv3 and the build source are accessible in both languages before and after import',async()=>{
+  const raw=await archive({minute_watched:'day,channel_name,minutes_watched_unadjusted,content_mode,game_name\n2026-03-01,alpha,80,live,Music'});
+  const repository='https://github.com/example/recap';
+  const url=repository+'/tree/'+'a'.repeat(40);
+  window.RECAP_SOURCE=url;
+  try {
+    for (const lang of ['ru','en']) {
+      for (const view of [RecapView({recap:null,lang}),screen(raw,'viewer',lang)]) {
+        const page=view.page();
+        const credit=page.match(/<small>([^<]*<a class="author".*?)<\/small>/)[1];
+        const prefix=lang==='ru'?'Неофициальный проект от':'Unofficial fan project by';
+        assert.equal(credit.replace(/<[^>]+>/g,''),prefix+' addefan · #TwitchRecap');
+        assert.ok(credit.includes('href="'+repository+'"'));
+        assert.ok(view.pop('license').includes('href="'+url+'"'));
+        assert.match(page,/<button class="brand" data-act="license"/);
+        assert.match(view.pop('license'),/© 2026 <a [^>]+>addefan<\/a>/);
+        assert.match(view.pop('license'),lang==='ru'?/без гарантий/:/without warranty/);
+      }
+    }
+  } finally {delete window.RECAP_SOURCE;}
+});
+test('single-file builder embeds the AGPLv3 text and excludes personal fixtures',()=>{
   const html=require('../tools/build.js');
+  const license=require('node:fs').readFileSync(require.resolve('../LICENSE'),'utf8');
+  assert.match(license,/GNU AFFERO GENERAL PUBLIC LICENSE\s+Version 3, 19 November 2007/);
+  assert.ok(html.includes('id="license-text">'+license+'</script>'));
+  assert.match(html,/SPDX-License-Identifier: AGPL-3\.0-only/);
   assert.match(html,/<title>Twitch Recap<\/title>/);
   for (const size of [16,32]) {
     const png=require('node:fs').readFileSync(require.resolve(`../assets/art/favicon-${size}.png`),'base64');

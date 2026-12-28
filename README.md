@@ -48,4 +48,13 @@ node --test tests/*.test.js
 
 Open `dist/index.html` in your browser. Pushes to `main` run the tests and deploy only `dist/` to GitHub Pages. Keep personal archives and generated cards outside the repository.
 
+## License
+
+The original project code and documentation are licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). Commercial use and private modifications are allowed.
+
+If you distribute a modified version, keep the copyright and license notices, identify your changes and their dates, and provide the corresponding source under AGPLv3. If users interact with your modified version over a network, prominently offer them the corresponding source for that version free of charge.
+
+Click the author’s name in the footer to open the project repository on GitHub. Click the Twitch Recap logo to read the license. In the license dialog, the author’s name links to the source for the deployed build.
+
 This unofficial project uses the visual style of [Twitch Recap 2025](https://www.twitch.tv/annual-recap/2025), artwork from Twitch and the Instrument Sans and Inter typefaces.
+Third-party assets and libraries retain their own terms.

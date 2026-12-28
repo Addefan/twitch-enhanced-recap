@@ -113,11 +113,16 @@ window.RecapView = function (state) {
   }
   const uploader=t('Загрузить архив','Load archive'), save=t('Скачать итоги','Download recap');
   const author='addefan', byline='made by '+author;
-  const credit=`<small>${t('Неофициальный проект от','Unofficial fan project by')} <a class="author" href="https://github.com/Addefan/twitch-enhanced-recap" target="_blank" rel="noopener noreferrer">${author}</a> · #TwitchRecap</small>`;
+  const source=window.RECAP_SOURCE || 'https://github.com/Addefan/twitch-enhanced-recap';
+  const repository=source.replace(/\/tree\/[a-f0-9]{40}$/i,'');
+  const sourceLabel=t('Исходный код на GitHub','Source code on GitHub');
+  const authorLink=url=>`<a class="author" href="${esc(url)}" ${external} title="${sourceLabel}" aria-label="${author} · ${sourceLabel}">${author}</a>`;
+  const credit=`<small>${t('Неофициальный проект от','Unofficial fan project by')} ${authorLink(repository)} · #TwitchRecap</small>`;
   function header() {
     const dual=r?.broadcaster && (r.available.chat || r.available.watch);
+    const about=t('О проекте и лицензии','About and license');
     return `<header>
-      <div class="brand"><img data-art="twitch" alt="Twitch"><span>${title}<small lang="en">${byline}</small></span></div>
+      <button class="brand" data-act="license" aria-haspopup="dialog" title="${about}" aria-label="Twitch ${title} · ${about}"><img data-art="twitch" alt="Twitch"><span>${title}<small lang="en">${byline}</small></span></button>
       ${dual?`<nav class="tabs segment" aria-label="${t('Роль','Role')}">
         <button data-act="viewer" aria-pressed="${!stream}">${icon('eye')}${t('Зритель','Viewer')}</button>
         <button data-act="streamer" aria-pressed="${stream}">${icon('live')}${t('Стример','Streamer')}</button>
@@ -367,6 +372,10 @@ window.RecapView = function (state) {
     const how=t('Где взять архив','How to export');
     const control=name=>`<b>${en?name:'«'+name+'»'}</b>`;
     switch(type) {
+      case 'license': return frame(t('Лицензия AGPLv3','AGPLv3 license'),`
+        <p>© 2026 ${authorLink(source)}</p>
+        <p>${t('Вы можете изменять и распространять программу на условиях GNU AGPL версии 3. Программа предоставляется без гарантий.','You may modify and redistribute this program under GNU AGPL version 3. It comes without warranty.')}</p>
+        <pre lang="en" tabindex="0" aria-label="GNU Affero General Public License"></pre>`);
       case 'import': return frame(t('Открыть архив Twitch','Open your Twitch export'),fileBox()+`<button data-act="how" class="guide">${how}</button>`);
       case 'how': return frame(how,`<ol>
         <li>${t('Откройте','Open')} <a href="https://www.twitch.tv/settings/security" target="_blank" rel="noopener noreferrer">${t('настройки безопасности Twitch','Security and Privacy on Twitch')}</a> ${t('и выберите','and select')} ${control(t('Загрузить копию ваших персональных данных','Download a Copy of Your Personal Data'))}.</li>

@@ -111,6 +111,7 @@
     detailRank=rank;
     modal.innerHTML=channel ? view.detail(channel,back):view.pop(type);
     view.hydrate(modal);
+    if(type==='license') modal.querySelector('pre').textContent=$('#license-text').textContent;
     if(channel && state.online) loadArt([channel],[{key:channel.topGameKey,display:channel.topGame}]);
     if(type==='settings') dates();
     if(type==='all') list();
