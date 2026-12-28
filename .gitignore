@@ -15,3 +15,7 @@
 .env.*
 node_modules/
 .DS_Store
+
+# Generated site and legacy single-file export
+/dist/
+/Twitch-Recap.html

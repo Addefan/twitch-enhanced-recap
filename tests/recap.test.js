@@ -1,8 +1,6 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const path=require('node:path');
 const JSZip=require('../assets/vendor/jszip.min.js');
 const Papa=require('../assets/vendor/papaparse.min.js');
 const parse=require('../assets/js/parse.js');
@@ -99,7 +97,10 @@ test('project credit stays separate from the viewer name in both languages',asyn
   }
 });
 test('single-file builder excludes personal fixtures',()=>{
-  const html=fs.readFileSync(path.join(__dirname,'../Twitch-Recap.html'),'utf8');
+  const html=require('../tools/build.js');
+  assert.match(html,/<title>Twitch Recap<\/title>/);
+  assert.match(html,/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml;base64,/);
+  assert.doesNotMatch(html,/\b(?:src|href)="(?:\.\.\/)?assets\//);
   assert.doesNotMatch(html,/window\.RECAP_DEMO\s*=|window\.SHEETS\s*=|window\.personalArt\s*=|window\.personalData\s*=/i);
 });
 

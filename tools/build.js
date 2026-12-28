@@ -18,6 +18,10 @@ const sources = [local('vendor/jszip.min'),local('vendor/papaparse.min'),local('
 sources.push(local('js/render'),local('js/poster'),local('js/app'));
 const html = template.replace('<!-- scripts -->',()=>sources.join('\n'))+
  '\n<!-- Instrument Sans license\n'+read('assets/fonts/OFL.txt')+'\n-->';
-const dest='Twitch-Recap.html';
-fs.writeFileSync(path.join(root,dest),html);
-console.log(dest, Math.round(html.length/1024)+' KiB');
+
+if (require.main === module) {
+  fs.mkdirSync(path.join(root,'dist'),{recursive:true});
+  fs.writeFileSync(path.join(root,'dist/index.html'),html);
+  console.log('dist/index.html', Math.round(Buffer.byteLength(html)/1024)+' KiB');
+}
+module.exports=html;
