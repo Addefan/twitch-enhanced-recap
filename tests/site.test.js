@@ -4,8 +4,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const os=require('node:os');
+const vm=require('node:vm');
 const {build,page}=require('../tools/build');
-const {root,indexKey,pages,searchFiles}=require('../tools/site');
+const {root,indexKey,pages,searchFiles,pageInfo}=require('../tools/site');
 const notify=require('../tools/indexnow');
 
 test('both languages expose readable pages, reciprocal links and matching metadata before JavaScript',()=>{
@@ -42,6 +43,39 @@ test('both languages expose readable pages, reciprocal links and matching metada
     }
   }
   assert.equal(titles.size,4);
+});
+
+test('ordinary language clicks update the current history entry and metadata, modified clicks stay native',()=>{
+  const script=fs.readFileSync(path.join(__dirname,'../assets/js/language.js'),'utf8');
+  for(const manual of [false,true]) {
+    const recapPages={ru:pageInfo('ru',manual),en:pageInfo('en',manual)};
+    const nodes={}, replacements=[], renders=[];
+    let click;
+    const document={
+      documentElement:{lang:'ru'},
+      querySelector:selector=>nodes[selector]??={},
+      addEventListener(type,fn){if(type==='click') click=fn;}
+    };
+    const history={replaceState(state,title,url){replacements.push(url.href);}};
+    const location={hash:manual?'#privacy':''};
+    vm.runInNewContext(script+'\nRecapLanguage.listen(lang=>renders.push(lang));',
+      {URL,document,history,location,recapPages,renders});
+    const href=recapPages.en.url+(manual?'':'?images=0');
+    const target={closest:selector=>selector==='a.lang'?{href,hreflang:'en'}:null};
+    for(const modifier of [{ctrlKey:true},{metaKey:true},{shiftKey:true},{altKey:true},{button:1}]) {
+      click({target,button:0,...modifier,preventDefault:()=>assert.fail('native click intercepted')});
+    }
+    let prevented=false;
+    click({target,button:0,preventDefault(){prevented=true;}});
+    assert.ok(prevented);
+    assert.deepEqual(replacements,[href+location.hash]);
+    assert.deepEqual(renders,['en']);
+    assert.equal(document.documentElement.lang,'en');
+    assert.equal(document.title,recapPages.en.title);
+    assert.equal(nodes['link[rel=canonical]'].href,recapPages.en.url);
+    assert.equal(nodes['meta[property="og:locale"]'].content,'en_US');
+    assert.deepEqual(JSON.parse(nodes['script[type="application/ld+json"]'].textContent),recapPages.en.schema);
+  }
 });
 
 test('hosted build has complete local assets, query-free sitemap and no private files',t=>{

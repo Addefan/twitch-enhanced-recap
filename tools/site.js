@@ -13,7 +13,7 @@ const urls=(lang,guide=false)=>new URL((lang==='en'?'en/':'')+(guide?'guide/':''
 const pages=languages.flatMap(lang=>[urls(lang),urls(lang,true)]);
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
 
-function metadata(lang,guide) {
+function pageInfo(lang,guide) {
   const en=lang==='en', url=urls(lang,guide);
   const title=guide
     ? (en?'How to get your Twitch data and read your recap':'Как скачать архив Twitch и посмотреть статистику по каналам')
@@ -42,6 +42,11 @@ function metadata(lang,guide) {
     'twitter:card':'summary_large_image','twitter:title':title,'twitter:description':description,
     'twitter:image':image,'twitter:image:alt':alt
   };
+  return {title,description,url,tags,schema};
+}
+
+function metadata(lang,guide) {
+  const {title,description,url,tags,schema}=pageInfo(lang,guide);
   return [
     `<title>${escape(title)}</title>`,
     `<meta name="description" content="${escape(description)}">`,
@@ -64,4 +69,4 @@ ${pages.map(url=>'  <url><loc>'+escape(url)+'</loc></url>').join('\n')}
   if(repo===primaryRepo && root.href==='https://twitch.addefan.ru/') files[indexKey+'.txt']=indexKey;
   return files;
 }
-module.exports={metadata,searchFiles,root,indexKey,pages,languages};
+module.exports={metadata,pageInfo,searchFiles,root,indexKey,pages,languages};

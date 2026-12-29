@@ -23,11 +23,22 @@ const art=['twitch','controller','dice','glasses','heart','crown','keyboard','li
 const scripts=['vendor/jszip.min','vendor/papaparse.min','js/parse','js/images','js/sample',
   'js/render','js/poster','js/app'].map(file=>read('assets/'+file+'.js'));
 
+// Keep the static HTML and in-page translations in sync without fetching another page.
+function languageScript(manual=false) {
+  const pages=Object.fromEntries(site.languages.map(lang=>{
+    const info=site.pageInfo(lang,manual);
+    if(manual) info.body=guide(window.RecapView({lang,web:true}),'',source);
+    return [lang,info];
+  }));
+  return 'const recapPages='+JSON.stringify(pages)+';\n'+read('assets/js/language.js');
+}
+const guideScript=languageScript(true)+'\n;\n'+read('assets/js/guide.js');
+
 function bundle(hosted) {
   const props=hosted
     ? `Object.fromEntries(${JSON.stringify(art)}.map(name=>[name,new URL(name+'.png',document.currentScript.src).href]))`
     : JSON.stringify(Object.fromEntries(art.map(name=>[name,uri('assets/art/'+name+'.png')])));
-  const sources=[`window.ART=${props};\nwindow.RECAP_SOURCE=${JSON.stringify(source)};`,...scripts];
+  const sources=[`window.ART=${props};\nwindow.RECAP_SOURCE=${JSON.stringify(source)};`,languageScript(),...scripts];
   return hosted?sources.join('\n;\n'):sources.map(script).join('\n');
 }
 
@@ -45,7 +56,7 @@ function page(lang,manual=false,hosted=false) {
     .replace("script-src 'unsafe-inline';","script-src 'self';")
     .replace("style-src 'unsafe-inline'","style-src 'self' 'unsafe-inline'");
   const js=hosted?`<script src="${base}${manual?'guide':'app'}.js${version}"></script>`:
-    manual?script(read('assets/js/guide.js')):bundle(false);
+    manual?script(guideScript):bundle(false);
   html=html.replace('<!-- license -->',()=>read('LICENSE')).replace('<!-- scripts -->',()=>js);
   if(manual) return html.replace(/<!-- content -->[\s\S]*?<!-- end content -->/,
     ()=>guide(view,picture('twitch'),source)+'\n  ')+license;
@@ -66,7 +77,7 @@ function build(dest,hosted=false) {
   if(hosted) {
     write('media/site.css',css+read('tools/guide.css'));
     write('media/app.js',bundle(true));
-    write('media/guide.js',read('assets/js/guide.js'));
+    write('media/guide.js',guideScript);
     for(const name of art) write('media/'+name+'.png',fs.readFileSync(path.join(root,'assets/art',name+'.png')));
   }
   for(const lang of site.languages) {

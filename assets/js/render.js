@@ -342,9 +342,14 @@ window.RecapView = function (state) {
       <small>${icon('lock')}${t('Архив остаётся в этом браузере','Your archive stays in this browser')}</small>
     </div>`;
   }
+  function pageBody() {
+    if(!r) return header()+landing();
+    const stats=stream?broadcast():r.daysVisited?channels()+categories()+rhythm()+chatClock()+records():
+      `<section class="paper blank">${t('За этот период нет активности.','No activity in this period.')} <button class="more" data-act="settings">${t('Выбрать даты','Change dates')}</button></section>`;
+    return `${header()}<main class="content">${intro()}${stats}</main>${footer()}`;
+  }
   function page() {
-    return `<div class="scene ${!r?'welcome':state.demo?'demo':''}">${art()}${header()}
-    ${r?`<main class="content">${intro()}${stream?broadcast():r.daysVisited?channels()+categories()+rhythm()+chatClock()+records():`<section class="paper blank">${t('За этот период нет активности.','No activity in this period.')} <button class="more" data-act="settings">${t('Выбрать даты','Change dates')}</button></section>`}</main>${footer()}`:landing()}</div>`;
+    return `<div class="scene ${!r?'welcome':state.demo?'demo':''}">${art()}<div class="page-body">${pageBody()}</div></div>`;
   }
   function frame(title,body) {
     return `<div class="dialog-header"><h2 id="modal-title">${title}</h2><button class="dismiss" data-act="close" aria-label="${t('Закрыть','Close')}">${icon('close')}</button></div>${body}`;
@@ -437,5 +442,5 @@ window.RecapView = function (state) {
       case 'settings':return settings();
     }
   }
-  return {page,hydrate,credit,exportSteps,languageSwitch,brand,detail,detailArt,rows,pop,rhythm,slotDetails,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName,byline,title,homeUrl,demoUrl};
+  return {page,pageBody,hydrate,credit,exportSteps,languageSwitch,brand,detail,detailArt,rows,pop,rhythm,slotDetails,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName,byline,title,homeUrl,demoUrl};
 };

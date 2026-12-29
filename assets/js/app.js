@@ -4,20 +4,20 @@
   const app=$('#app'), modal=$('#modal'), fileInput=$('#file-input'), loading=$('#loading');
   const params=new URLSearchParams(location.search);
   const web=location.protocol!=='file:' && !!$('link[rel="canonical"]');
-  const pageLang=document.documentElement.lang;
   // Old shared links may specify the language in the query. Keep demo and privacy flags.
   if(web && params.has('lang')){
     const requested=params.get('lang');
     params.delete('lang');
-    const other=(requested==='en'||requested==='ru') && requested!==pageLang;
-    const path=other?(pageLang==='ru'?'en/':'../'):'./';
+    const other=(requested==='en'||requested==='ru') && requested!==document.documentElement.lang;
+    const path=other?(requested==='en'?'en/':'../'):'./';
     const url=path+(params.size?'?'+params:'')+location.hash;
-    if(other) return location.replace(url);
-    history.replaceState(null,'',url);
+    if(other) RecapLanguage.activate(requested,url);
+    else history.replaceState(history.state,'',url);
   }
   function preference(key) {
     try {return localStorage.getItem('recap-'+key);} catch {}
   }
+  const pageLang=document.documentElement.lang;
   const state={
     web,lang:web?pageLang:(params.get('lang')||preference('language')||pageLang)==='en'?'en':'ru',
     tab:'viewer',recap:null,raw:null,
@@ -33,11 +33,20 @@
     $('meta[name="theme-color"]').content=state.theme==='pink'?'#7105b2':'#00159d';
     view=RecapView(state);
     if(state.recap || !web) document.title='Twitch '+view.title+(state.demo?view.t(' · Демо',' · Demo'):state.recap?.username?' · '+state.recap.username:'');
-    app.innerHTML=view.page();
-    view.hydrate(app);
+    // Keep the decorative stage mounted when switching language, theme or tab.
+    const content=focus && app.querySelector('.page-body');
+    if(content) content.innerHTML=view.pageBody();
+    else app.innerHTML=view.page();
+    view.hydrate(content || app);
     $('#drop').textContent=view.t('Отпустите архив здесь','Drop archive here');
     if(focus) app.querySelector(focus)?.focus({preventScroll:true});
   }
+  function setLanguage(lang) {
+    state.lang=lang;
+    try{localStorage.setItem('recap-language',lang);}catch{}
+    render('.lang');
+  }
+  if(web) RecapLanguage.listen(setLanguage);
   function selectPeak() {
     const r=state.recap, items=r.windowDays>31?r.monthly:r.daily;
     state.index=items.reduce((best,p,i)=>p[state.metric]>items[best][state.metric]?i:best,0);
@@ -250,12 +259,11 @@
         state.theme=state.theme==='blue'?'pink':'blue';
         try{localStorage.setItem('recap-theme',state.theme);}catch{}
         return render('[data-act="theme"]');
-      case 'language':
-        state.lang=state.lang==='ru'?'en':'ru';
-        // Never reload an imported archive just to change languages.
-        if(web) history.replaceState(null,'',(state.lang==='en'?'en/':'../')+location.search);
-        try{localStorage.setItem('recap-language',state.lang);}catch{}
-        return render('[data-act="language"]');
+      case 'language': {
+        const lang=state.lang==='ru'?'en':'ru';
+        if(web) RecapLanguage.activate(lang,(lang==='en'?'en/':'../')+location.search+location.hash);
+        return setLanguage(lang);
+      }
       case 'viewer':case 'streamer':
         state.tab=action;
         return render('[data-act="'+action+'"]');
