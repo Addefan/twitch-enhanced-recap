@@ -3,11 +3,24 @@
   const $ = sel=>document.querySelector(sel);
   const app=$('#app'), modal=$('#modal'), fileInput=$('#file-input'), loading=$('#loading');
   const params=new URLSearchParams(location.search);
+  const web=location.protocol!=='file:' && !!$('link[rel="canonical"]');
+  const pageLang=document.documentElement.lang;
+  // Old shared links may specify the language in the query. Keep demo and privacy flags.
+  if(web && params.has('lang')){
+    const requested=params.get('lang');
+    params.delete('lang');
+    const other=(requested==='en'||requested==='ru') && requested!==pageLang;
+    const path=other?(pageLang==='ru'?'en/':'../'):'./';
+    const url=path+(params.size?'?'+params:'')+location.hash;
+    if(other) return location.replace(url);
+    history.replaceState(null,'',url);
+  }
   function preference(key) {
     try {return localStorage.getItem('recap-'+key);} catch {}
   }
   const state={
-    lang:(params.get('lang')||preference('language'))==='en'?'en':'ru',tab:'viewer',recap:null,raw:null,
+    web,lang:web?pageLang:(params.get('lang')||preference('language')||pageLang)==='en'?'en':'ru',
+    tab:'viewer',recap:null,raw:null,
     theme:preference('theme')==='pink'?'pink':'blue',
     images:{channels:{},games:{}},online:false,importArt:params.get('images')!=='0',bitmaps:new Map(),metric:'minutes'
   };
@@ -19,7 +32,7 @@
     document.documentElement.dataset.theme=state.theme;
     $('meta[name="theme-color"]').content=state.theme==='pink'?'#7105b2':'#00159d';
     view=RecapView(state);
-    document.title='Twitch '+view.title+(state.demo?view.t(' · Демо',' · Demo'):state.recap?.username?' · '+state.recap.username:'');
+    if(state.recap || !web) document.title='Twitch '+view.title+(state.demo?view.t(' · Демо',' · Demo'):state.recap?.username?' · '+state.recap.username:'');
     app.innerHTML=view.page();
     view.hydrate(app);
     $('#drop').textContent=view.t('Отпустите архив здесь','Drop archive here');
@@ -143,7 +156,7 @@
           link.download=(state.demo?'Twitch-Demo-':'Twitch-')+view.title.replace(' ','-').replace('–','-')+'-'+state.tab+'-'+state.lang+'.png';
           link.removeAttribute('aria-disabled');
         },'image/png');
-      }).catch(()=>preview.textContent=view.t('Не удалось создать PNG. Сохраните страницу в PDF.','PNG unavailable. Use Print / PDF.'));
+      }).catch(()=>preview.textContent=view.t('Не удалось создать PNG. Нажмите «Печать», чтобы сохранить PDF.','PNG unavailable. Choose Print to save a PDF.'));
     }
   }
   async function load(file) {
@@ -210,6 +223,15 @@
     selectSlot(target);
     target.focus();
   });
+  function showLicense(e) {
+    if(!e.target.closest('.brand')) return;
+    e.preventDefault();
+    open('license');
+  }
+  app.addEventListener('contextmenu',showLicense);
+  app.addEventListener('keydown',e=>{
+    if(e.key==='ContextMenu' || (e.shiftKey && e.key==='F10')) showLicense(e);
+  });
   document.addEventListener('click',e=>{
     if(e.target===modal) {
       const b=modal.getBoundingClientRect();
@@ -228,10 +250,12 @@
         state.theme=state.theme==='blue'?'pink':'blue';
         try{localStorage.setItem('recap-theme',state.theme);}catch{}
         return render('[data-act="theme"]');
-      case 'ru': case 'en':
-        state.lang=action;
-        try{localStorage.setItem('recap-language',action);}catch{}
-        return render('[data-act="'+action+'"]');
+      case 'language':
+        state.lang=state.lang==='ru'?'en':'ru';
+        // Never reload an imported archive just to change languages.
+        if(web) history.replaceState(null,'',(state.lang==='en'?'en/':'../')+location.search);
+        try{localStorage.setItem('recap-language',state.lang);}catch{}
+        return render('[data-act="language"]');
       case 'viewer':case 'streamer':
         state.tab=action;
         return render('[data-act="'+action+'"]');
@@ -275,6 +299,8 @@
     if(e.target.id==='import-art') {
       state.importArt=e.target.checked;
       if(!state.recap) $('.demo-link').href=view.demoUrl();
+      if(web && !state.recap) $('.lang').href=(state.lang==='ru'?'en/':'../')+(state.importArt?'':'?images=0');
+      $('.brand').href=view.homeUrl();
     }
   });
   fileInput.addEventListener('change',()=>load(fileInput.files[0]));
@@ -285,7 +311,10 @@
   window.addEventListener('drop',e=>{
     e.preventDefault();$('#drop').hidden=true;load(e.dataTransfer.files[0]);
   });
-  if(params.get('demo')==='1') start(createRecapSample(),state.importArt,true);
-  else if(window.RECAP_DEMO && !params.has('import')) start(personalData(RECAP_DEMO));
+  if(params.get('demo')==='1') {
+    // The sample profile should never appear as a real viewer in search results.
+    if(web) $('meta[name="robots"]').content='noindex,follow';
+    start(createRecapSample(),state.importArt,true);
+  } else if(window.RECAP_DEMO && !params.has('import')) start(personalData(RECAP_DEMO));
   else render();
 })();

@@ -56,11 +56,21 @@ test('demo entry respects image preferences and both roles identify the sample',
       assert.ok(html.includes(lang==='ru'?'Посмотреть демо':'View demo'));
     }
     for(const tab of ['viewer','streamer']) {
-      const state={lang,tab,recap,raw:sample,options:{includeVods:true},info,demo:true,
+      const state={lang,tab,recap,importArt:true,raw:sample,options:{includeVods:true},info,demo:true,
         images:{channels:{},games:{}},index:0,metric:'minutes',slot:recap.chatActivity.peak};
       const view=RecapView(state);
       const page=view.page();
-      assert.ok(page.includes(lang==='ru'?'Данные вымышлены':'Fictional data'));
+      assert.doesNotMatch(page,/demo-note|Выйти из демо|Exit demo|Данные вымышлены|Fictional data/);
+      assert.match(page,/<a class="brand" href="\?lang=(ru|en)" /);
+      assert.equal((page.match(/data-act="language"/g)||[]).length,1);
+      const save=view.pop('save');
+      assert.ok(save.includes('<a class="primary" id="download"'));
+      assert.ok(save.includes('<button class="more" data-act="pdf"><svg'));
+      assert.ok(save.includes(lang==='ru'?'Печать':'Print'));
+      assert.doesNotMatch(save,/PDF/);
+      for(const field of ['time_utc','day','time','id','msg_id','minutes_broadcast']) {
+        assert.ok(view.pop('method').includes('<code>'+field+'</code>'),field);
+      }
       assert.match(page,/<h1>justinfan12345<\/h1>/);
       assert.doesNotMatch(page,/twitch\.tv\/justinfan12345|data-emote=/i);
       assert.match(page,/data-act="import"/);

@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: node tools/build.js
+      - run: node tools/build.js --pages
       - run: node --test tests/*.test.js
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -41,3 +41,18 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  indexnow:
+    needs: deploy
+    if: github.repository == 'Addefan/twitch-enhanced-recap'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Notify IndexNow of the published URLs
+        run: node tools/indexnow.js
+        continue-on-error: true

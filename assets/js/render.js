@@ -26,6 +26,7 @@ window.RecapView = function (state) {
     eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     live:'<circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/>',
     upload:'<path d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>',
+    print:'<path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17.5 11.5h.5"/>',
     download:'<path d="M12 3v12m-5-5 5 5 5-5M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/>',
     calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18m-13 5h1m4 0h1"/>',
     down:'<path d="m6 9 6 6 6-6"/>', next:'<path d="m9 6 6 6-6 6"/>', close:'<path d="m5 5 14 14m0-14L5 19"/>',
@@ -121,8 +122,15 @@ window.RecapView = function (state) {
     });
   }
   const uploader=t('Загрузить архив','Load archive'), save=t('Скачать итоги','Download recap');
-  const homeUrl=()=>'?lang='+state.lang+(state.importArt?'':'&images=0')+(window.RECAP_DEMO?'&import=1':'');
-  const demoUrl=()=>homeUrl()+'&demo=1';
+  function homeUrl(demo=false) {
+    const query=new URLSearchParams();
+    if(!state.web) query.set('lang',state.lang);
+    if(!state.importArt) query.set('images','0');
+    if(window.RECAP_DEMO) query.set('import','1');
+    if(demo) query.set('demo','1');
+    return (state.web?'./':'')+(query.size?'?'+query:'');
+  }
+  const demoUrl=()=>homeUrl(true);
   const demoLink=()=>`<a class="choose demo-link" href="${esc(demoUrl())}">${icon('play')}${t('Посмотреть демо','View demo')}</a>`;
   const author='addefan', byline='made by '+author;
   const source=window.RECAP_SOURCE || 'https://github.com/Addefan/twitch-enhanced-recap';
@@ -130,18 +138,29 @@ window.RecapView = function (state) {
   const sourceLabel=t('Исходный код на GitHub','Source code on GitHub');
   const authorLink=url=>`<a class="author" href="${esc(url)}" ${external} title="${sourceLabel}" aria-label="${author} · ${sourceLabel}">${author}</a>`;
   const credit=`<small>${t('Неофициальный проект от','Unofficial fan project by')} ${authorLink(repository)} · #TwitchRecap</small>`;
+  function languageSwitch(href) {
+    const label=en?'Переключить на русский':'Switch to English';
+    const names=`<span lang="ru" ${en?'':'aria-current="true"'}>RU</span><span lang="en" ${en?'aria-current="true"':''}>EN</span>`;
+    const attrs=`class="segment lang" aria-label="${label}" title="${label}"`;
+    return href ? `<a ${attrs} hreflang="${en?'ru':'en'}" href="${esc(href)}">${names}</a>`
+      : `<button ${attrs} data-act="language">${names}</button>`;
+  }
+  function brand(href,src='') {
+    const home=t('На главную','Home');
+    const hint=t('Правая кнопка мыши или Shift+F10 открывает лицензию','Right-click or press Shift+F10 for the license');
+    return `<a class="brand" href="${esc(href)}" aria-keyshortcuts="Shift+F10" title="${home}. ${hint}" aria-label="Twitch ${title} · ${home}"><img data-art="twitch"${src?` src="${esc(src)}"`:''} alt="Twitch"><span>${title}<small lang="en">${byline}</small></span></a>`;
+  }
   function header() {
     const dual=r?.broadcaster && (r.available.chat || r.available.watch);
-    const about=t('О проекте и лицензии','About and license');
     return `<header>
-      <button class="brand" data-act="license" aria-haspopup="dialog" title="${about}" aria-label="Twitch ${title} · ${about}"><img data-art="twitch" alt="Twitch"><span>${title}<small lang="en">${byline}</small></span></button>
+      ${brand(homeUrl())}
       ${dual?`<nav class="tabs segment" aria-label="${t('Роль','Role')}">
         <button data-act="viewer" aria-pressed="${!stream}">${icon('eye')}${t('Зритель','Viewer')}</button>
         <button data-act="streamer" aria-pressed="${stream}">${icon('live')}${t('Стример','Streamer')}</button>
       </nav>`:''}
       <div class="actions">
         <button class="theme" data-act="theme" role="switch" aria-checked="${state.theme==='pink'}" aria-label="${t('Розовая тема','Pink theme')}" title="${state.theme==='pink'?t('Включить сине-зелёную тему','Switch to blue and green'):t('Включить розовую тему','Switch to pink')}"></button>
-        <div class="segment lang"><button lang="ru" data-act="ru" aria-pressed="${!en}">RU</button><button lang="en" data-act="en" aria-pressed="${en}">EN</button></div>
+        ${languageSwitch(state.web && !r ? (en?'../':'en/')+(state.importArt?'':'?images=0') : '')}
         ${r?`<button class="white upload" data-act="import" aria-label="${uploader}">${icon('upload')}<span>${uploader}</span></button>
         <button class="circle" data-act="save" aria-label="${save}" title="${save}">${icon('download')}</button>`:''}
       </div>
@@ -165,7 +184,6 @@ window.RecapView = function (state) {
       <div class="avatar">${visual('channels',r.username.toLowerCase(),r.username||'TV')}${star('big')}${star('little')}</div>
       <h1>${stream && r.username && !state.demo ? channelLink(r.username.toLowerCase(),false,r.username) : esc(r.username || (stream?t('Стример','Streamer'):t('Зритель','Viewer')))}</h1>
       <button class="period" data-act="settings" title="${t('Изменить период','Change dates')}">${icon('calendar')}${dates}${icon('down')}</button>
-      ${state.demo?`<small class="demo-note">${t('Данные вымышлены','Fictional data')}<span> · <a href="${esc(homeUrl())}">${t('Выйти из демо','Exit demo')}</a></span></small>`:''}
       ${r.isPreview || !state.options.includeVods ? `<small>${[r.isPreview?t('Период экспорта','Export period'):'',!state.options.includeVods?t('Только прямые эфиры','Live only'):''].filter(Boolean).join(' · ')}</small>`:''}
     </div>
     <div class="metrics">${values.map((v,i)=>`<section class="paper metric">${label(labels[i],['clock','calendar',stream?'live':'chat'][i])}${metricValue(v,i)}</section>`).join('')}</div>`;
@@ -306,9 +324,10 @@ window.RecapView = function (state) {
   }
   function landing() {
     return `<main class="landing"><h1>${t('Ваш год на Twitch','Your year on Twitch')}</h1>
-      <p>${t('Откройте архив Twitch, чтобы узнать, сколько времени вы провели на каждом канале и сколько сообщений отправили в чат.','Open your Twitch archive to see how much time you spent on each channel and how many messages you sent.')}</p>
+      <p>${t('Узнайте, сколько часов вы смотрели каждого стримера и сколько сообщений отправили в его чат.','See how many hours you watched each Twitch streamer and how many messages you sent in their chat.')}</p>
       ${fileBox()}
-      <button class="guide" data-act="how">${t('Где взять архив?','How do I get my archive?')}</button>
+      <div class="help-links"><button class="guide" data-act="how">${t('Где взять архив?','How do I get my archive?')}</button>
+      ${state.web?`<a class="guide" href="guide/">${t('Вопросы и ответы','Guide &amp; FAQ')}</a>`:''}</div>
       ${credit}
     </main>`;
   }
@@ -386,34 +405,37 @@ window.RecapView = function (state) {
       <p role="alert" id="invalid"></p><button class="primary" type="submit">${t('Применить','Apply')}</button>
       </form>`);
   }
+  function exportSteps() {
+    const control=name=>`<b>${en?name:'«'+name+'»'}</b>`;
+    return `<ol>
+        <li>${t('Откройте','Open')} <a href="https://www.twitch.tv/settings/security" target="_blank" rel="noopener noreferrer">${t('настройки безопасности Twitch','Security and Privacy on Twitch')}</a> ${t('и выберите','and select')} ${control(t('Загрузить копию ваших персональных данных','Download a Copy of Your Personal Data'))}.</li>
+        <li>${t('Отметьте только','Check only')} ${control(t('История просмотров и чата','Viewing and Chat History'))} ${t('и нажмите','and click')} ${control(t('Далее','Next'))}. ${t('Просмотры записей уже входят в этот пункт.','This includes VOD viewing activity.')}</li>
+        <li>${t('Выберите','Choose')} ${control(t('Пользовательск.','Custom'))}. ${t('Для итогов за год укажите период с','For an annual recap, select')} <b>${t('1 ноября','November 1')}</b> ${t('предыдущего года по','of the previous year through')} <b>${t('31 октября','October 31')}</b> ${t('выбранного года. Можно включить сразу несколько лет.','of the recap year. One export can cover several years.')}</li>
+        <li>${t('Нажмите','Click')} ${control(t('Подтвердить','Confirm'))}, ${t('затем','then')} ${control(t('Запросить отчет (1)','Request Report (1)'))}.</li>
+        <li>${t('Скачайте ZIP по ссылке из письма Twitch. Нажмите','Download the ZIP from the Twitch email. Click')} ${control(uploader)} ${t('и выберите файл без распаковки.','and select the ZIP without unzipping it.')}</li></ol>`;
+  }
   function pop(type) {
     const how=t('Где взять архив','How to export');
-    const control=name=>`<b>${en?name:'«'+name+'»'}</b>`;
     switch(type) {
       case 'license': return frame(t('Лицензия AGPLv3','AGPLv3 license'),`
         <p>© 2026 ${authorLink(source)}</p>
         <p>${t('Вы можете изменять и распространять программу на условиях GNU AGPL версии 3. Программа предоставляется без гарантий.','You may modify and redistribute this program under GNU AGPL version 3. It comes without warranty.')}</p>
         <pre lang="en" tabindex="0" aria-label="GNU Affero General Public License"></pre>`);
       case 'import': return frame(t('Открыть архив Twitch','Open your Twitch export'),fileBox()+`<button data-act="how" class="guide">${how}</button>`);
-      case 'how': return frame(how,`<ol>
-        <li>${t('Откройте','Open')} <a href="https://www.twitch.tv/settings/security" target="_blank" rel="noopener noreferrer">${t('настройки безопасности Twitch','Security and Privacy on Twitch')}</a> ${t('и выберите','and select')} ${control(t('Загрузить копию ваших персональных данных','Download a Copy of Your Personal Data'))}.</li>
-        <li>${t('Отметьте только','Check only')} ${control(t('История просмотров и чата','Viewing and Chat History'))} ${t('и нажмите','and click')} ${control(t('Далее','Next'))}. ${t('Просмотры записей уже входят в этот пункт.','This includes VOD viewing activity.')}</li>
-        <li>${t('Выберите','Choose')} ${control(t('Пользовательск.','Custom'))}. ${t('Для итогов за год укажите период с','For an annual recap, select')} <b>${t('1 ноября','November 1')}</b> ${t('предыдущего года по','of the previous year through')} <b>${t('31 октября','October 31')}</b> ${t('выбранного года. Можно включить сразу несколько лет.','of the recap year. One export can cover several years.')}</li>
-        <li>${t('Нажмите','Click')} ${control(t('Подтвердить','Confirm'))}, ${t('затем','then')} ${control(t('Запросить отчет (1)','Request Report (1)'))}.</li>
-        <li>${t('Скачайте ZIP по ссылке из письма Twitch. Нажмите','Download the ZIP from the Twitch email. Click')} ${control(uploader)} ${t('и выберите файл без распаковки.','and select the ZIP without unzipping it.')}</li></ol>
+      case 'how': return frame(how,`${exportSteps()}
         <div class="entry-actions"><button class="primary" data-act="browse">${uploader}</button>${!r?demoLink():''}</div>`);
       case 'method':return frame(t('Как считали','How we counted'),`<p>${dates}</p>
-        ${activity?`<p>${t('Для графика чата и рекорда за час используем местное время из time_utc, если оно доступно. Иначе показываем часы из архива. Суммируем сообщения по дням недели и часам. Самые активные три часа могут пересекать полночь.','The chat chart and hourly record use local time converted from time_utc when available, otherwise the time in the export. We add up messages by weekday and hour. The busiest three hours can cross midnight.')}</p>`:''}
-        <p>${t('Границы включены. Берём даты из столбцов day и time без перевода в другой часовой пояс. Для годовых итогов считаем с 1 ноября по 31 октября.','Both dates count. We use day and time as exported, without converting time zones. The annual view covers November 1 through October 31.')}</p>
+        ${activity?`<p>${t('Для графика чата и рекорда за час используем местное время из <code>time_utc</code>, если оно доступно. Иначе показываем часы из архива. Суммируем сообщения по дням недели и часам. Самые активные три часа могут пересекать полночь.','The chat chart and hourly record use local time converted from <code>time_utc</code> when available, otherwise the time in the export. We add up messages by weekday and hour. The busiest three hours can cross midnight.')}</p>`:''}
+        <p>${t('Границы включены. Берём даты из столбцов <code>day</code> и <code>time</code> без перевода в другой часовой пояс. Для годовых итогов считаем с 1 ноября по 31 октября.','Both dates count. We use the <code>day</code> and <code>time</code> columns as exported, without converting time zones. The annual view covers November 1 through October 31.')}</p>
         <p>${t('Суммируем минуты прямых эфиров и, если отмечено в настройках, их записей. Одновременные просмотры складываются. Вверху округляем до целых часов.','We sum minutes of live streams and optional archived broadcasts. Simultaneous streams count separately. The headline rounds to whole hours.')}</p>
-        <p>${t('Считаем непустые сообщения один раз по msg_id. При дублях берём канал, где id в тегах совпадает с msg_id. День засчитывается за просмотр, чат или открытие страницы. Прочерк означает, что в архиве нет нужного файла.','Each nonempty message counts once per msg_id. For duplicates we prefer the channel where the tag id matches msg_id. Watching, chatting or opening a page counts as a visit. A dash means that file is missing.')}</p>
-        ${r.broadcaster?`<p>${t('Длительность эфира оцениваем по приросту счётчика minutes_broadcast. Сброс счётчика или длинный перерыв считаем началом нового эфира.','We estimate time live from increments in minutes_broadcast. Counter resets and long gaps mark new streams.')}</p>`:''}`);
+        <p>${t('Считаем непустые сообщения один раз по <code>msg_id</code>. При дублях берём канал, где <code>id</code> в тегах совпадает с <code>msg_id</code>. День засчитывается за просмотр, чат или открытие страницы. Прочерк означает, что в архиве нет нужного файла.','Each nonempty message counts once per <code>msg_id</code>. For duplicates we prefer the channel where the tag <code>id</code> matches <code>msg_id</code>. Watching, chatting or opening a page counts as a visit. A dash means that file is missing.')}</p>
+        ${r.broadcaster?`<p>${t('Длительность эфира оцениваем по приросту счётчика <code>minutes_broadcast</code>. Сброс счётчика или длинный перерыв считаем началом нового эфира.','We estimate time live from increments in <code>minutes_broadcast</code>. Counter resets and long gaps mark new streams.')}</p>`:''}`);
       case 'emotes':return frame(t('Топ смайликов','Top emotes'),`<div class="emote-list">${r.topEmotes.map(e=>`<div>${picture('emotes',e.id)?visual('emotes',e.id,emoteName(e)):''}${esc(emoteName(e))}<b>× ${num(e.count)}</b></div>`).join('')}</div>`);
-      case 'save':return frame(save,`<div id="preview">${t('Готовим карточку…','Drawing your card…')}</div><div class="save-actions"><a class="primary" id="download" aria-disabled="true">${icon('download')} PNG</a><button class="more" data-act="pdf">${t('Печать / PDF','Print / PDF')}</button></div>`);
+      case 'save':return frame(save,`<div id="preview">${t('Готовим карточку…','Drawing your card…')}</div><div class="save-actions"><a class="primary" id="download" aria-disabled="true">${icon('download')} PNG</a><button class="more" data-act="pdf">${icon('print')}${t('Печать','Print')}</button></div>`);
       case 'error':return frame(t('Не удалось открыть архив','Couldn’t open archive'),`<p>${t('Выберите архив Twitch с файлом minute_watched.csv, chat_messages.csv или minute_broadcast.csv. Проверьте, что в нём есть записи с датами.','Choose a Twitch ZIP containing dated records in minute_watched.csv, chat_messages.csv or minute_broadcast.csv.')}</p><button class="primary" data-act="browse">${uploader}</button>`);
       case 'all':return directory();
       case 'settings':return settings();
     }
   }
-  return {page,hydrate,detail,detailArt,rows,pop,rhythm,slotDetails,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName,byline,title,homeUrl,demoUrl};
+  return {page,hydrate,credit,exportSteps,languageSwitch,brand,detail,detailArt,rows,pop,rhythm,slotDetails,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName,byline,title,homeUrl,demoUrl};
 };

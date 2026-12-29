@@ -129,7 +129,7 @@ a {color:var(--action)}
 .b,.d,.f,.big {animation-delay:-2s}
 header,.brand,.actions,.segment,footer>div,.save-actions {display:flex;align-items:center}
 header {width:min(100%,1700px);margin:auto;justify-content:space-between;padding:clamp(19px,2vw,32px) 3.3% 0;position:relative;color:white;gap:18px}
-.brand {gap:12px;white-space:nowrap;justify-self:start}
+.brand {color:inherit;text-decoration:none;line-height:1.2;gap:12px;white-space:nowrap;justify-self:start}
 .brand small {display:none}
 .brand img {display:block;width:clamp(105px,9vw,145px)}
 .brand span {font-size:clamp(17px,1.43vw,23px);line-height:1.1;letter-spacing:-.035em;font-weight:570;background:#9146ff;padding:.49em .85em;border-radius:100px}
@@ -149,14 +149,15 @@ header {width:min(100%,1700px);margin:auto;justify-content:space-between;padding
 .segment {padding:4px;gap:2px;justify-content:center}
 .tabs {position:absolute;left:50%;transform:translateX(-50%)}
 .segment button {padding:0 18px;height:36px;border-radius:100px}
-.lang button {font-size:14px;padding:0 11px;height:32px}
-.lang {margin-right:5px}
-.segment [aria-pressed=true],.white {background:white;color:var(--ink)}
+.lang {margin-right:5px;color:white;text-decoration:none}
+.lang span {font-size:14px;padding:0 11px;height:32px;display:inline-flex;align-items:center;border-radius:100px;line-height:1.2}
+.lang:hover {background:#080427bd}
+.segment [aria-pressed=true],.lang [aria-current],.white {background:white;color:var(--ink)}
 .white,.outline {height:42px;padding:0 19px}
 .circle {height:42px;width:42px;font-size:17px}
 .segment button[aria-pressed=false]:hover,.circle:hover,.outline:hover {background:#ffffff30}
 .white:hover {background:var(--accent)}
-header button:focus-visible,footer button:focus-visible,.period:focus-visible {outline-color:var(--accent)}
+header :is(button,a):focus-visible,footer button:focus-visible,.period:focus-visible {outline-color:var(--accent)}
 .content {max-width:1220px;width:88%;margin:auto;display:flex;flex-direction:column;gap:var(--gap)}
 .profile {position:relative;color:white;text-align:center;padding:clamp(22px,2vw,36px) 0 clamp(9px,1.25vw,24px)}
 .avatar {width:clamp(112px,10.1vw,158px);aspect-ratio:1;margin:auto;position:relative;font-size:2.65rem;letter-spacing:-.04em}
@@ -175,9 +176,6 @@ h1 {font-size:clamp(48px,4.55vw,75px);line-height:1.04;letter-spacing:-.05em;fon
 .period svg {width:1em}
 .profile small {display:block;margin:4px 0}
 .demo .avatar .picture {background:#7424cf}
-.profile .demo-note {width:fit-content;margin:6px auto 0;padding:5px 12px;border-radius:20px;background:#12074da6;font-size:clamp(12px,3.5vw,14px)}
-.demo-note a {color:inherit;text-underline-offset:3px;font-weight:650}
-.demo-note a:focus-visible {outline-color:var(--accent)}
 .demo-hint {margin:14px auto 0;color:#564a6a;font-size:15px;text-wrap:balance}
 .demo-hint+.top {margin-top:8px}
 .demo footer>div {flex-wrap:wrap}
@@ -326,6 +324,9 @@ footer>div+div button:hover,.guide:hover {text-decoration:underline}
 .filebox small {display:flex;align-items:center;gap:6px;color:#564a6a;margin-top:12px;font-size:14px}
 .filebox .icon {flex:none}
 .landing>small {display:block;margin:45px auto 0}
+.help-links {display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:0 22px}
+.help-links a {color:inherit;line-height:1.2}
+@media (max-width:390px) {.help-links {font-size:14px;column-gap:14px}}
 .guide {margin-top:24px;text-decoration:underline;text-underline-offset:4px}
 .guide:hover {text-decoration-color:transparent}
 .choose,.primary {background:var(--action);color:white;padding:13px 24px;font-size:16px}
@@ -354,6 +355,7 @@ dialog::backdrop {background:#20023bb3;backdrop-filter:blur(6px)}
 .dismiss {width:36px;height:36px;border-radius:50%;background:#dfdbf9;flex:none}
 .dismiss:hover {background:#c9b9ff}
 dialog :is(p,li) {margin:12px 0;line-height:1.47}
+dialog code {font:600 .88em ui-monospace,Consolas,monospace;letter-spacing:0;border-radius:.28em;padding:.1em .3em;background:#dedaFA;color:var(--ink);overflow-wrap:anywhere}
 dialog ol {padding-left:22px}
 dialog ol li::marker {color:var(--action);font-weight:620}
 dialog .primary {display:flex;margin:22px auto 0;min-width:146px}
@@ -411,7 +413,11 @@ dd {font-size:23px;font-weight:620;margin:3px 0}
 #preview {text-align:center}
 #preview img {border-radius:12px;display:block;margin:auto;width:auto;height:auto;max-height:57svh;max-width:100%}
 .save-actions {margin-top:20px;justify-content:center;gap:12px}
-.save-actions .primary {margin:0;min-width:115px}
+.save-actions .primary,.save-actions .more {
+  flex:0 1 115px;min-width:0;margin:0;padding:13px 12px;font-size:16px;line-height:1.2;
+  align-items:center;justify-content:center;gap:9px;text-decoration:none
+}
+.save-actions .more .icon {width:1.2em}
 /* Optical spacing for the large score numerals */
 .info {letter-spacing:-.012em}
 .info strong {font-size:clamp(19px,1.8vw,27px);letter-spacing:-.028em}
@@ -478,7 +484,7 @@ dd {font-size:23px;font-weight:620;margin:3px 0}
   .actions {gap:7px}
   .theme {--dot:24px}
   .lang {padding:3px}
-  .lang button {font-size:12px;height:30px;padding:0 9px}
+  .lang span {font-size:12px;height:30px;padding:0 9px}
   .tabs {grid-column:1/-1;order:4;position:static;transform:none;margin:auto;padding:3px}
 
   .tabs button {font-size:14px;height:32px;padding:0 15px}
@@ -605,7 +611,7 @@ dd {font-size:23px;font-weight:620;margin:3px 0}
   .brand span {font-size:clamp(10px,3vw,13px)}
   .actions {gap:4px}
   .theme {--dot:21px;padding:5px}
-  .lang button {padding:0 7px}
+  .lang span {padding:0 7px}
   .metric .label {padding:.45em;font-size:2.6vw}
   .face {width:60px}
   .streamer {gap:14px}
@@ -619,7 +625,7 @@ dd {font-size:23px;font-weight:620;margin:3px 0}
   *,*::before,*::after {animation:none!important;transition:none!important}
 }
 @media print {
-  .demo-note span,.demo-hint {display:none}
+  .demo-hint {display:none}
   @page {size:A4;margin:8mm}
   * {print-color-adjust:exact;-webkit-print-color-adjust:exact;animation:none!important}
   :root {--gap:10px}
@@ -659,7 +665,6 @@ dd {font-size:23px;font-weight:620;margin:3px 0}
   .facts strong {font-size:25px}
   .facts span,.facts small {font-size:13px;min-height:auto;display:block}
 }
-#download {text-decoration:none;justify-content:center;align-items:center;gap:9px}
 #download[aria-disabled] {pointer-events:none;opacity:.5}
 .opt-in {display:flex;align-items:flex-start;gap:10px;margin:12px 0 0;text-align:left;cursor:pointer}
 .opt-in small {display:block;margin-top:3px;font-size:13px;font-weight:450}
@@ -675,7 +680,7 @@ dd {font-size:23px;font-weight:620;margin:3px 0}
 @media(max-width:355px) {
   .brand img {width:55px}
   .brand span {font-size:10px}
-  .lang button {padding:0 5px}
+  .lang span {padding:0 5px}
   .actions .white,.circle {width:33px;height:33px}
   .list-head,.channel-row {font-size:10px}
 }

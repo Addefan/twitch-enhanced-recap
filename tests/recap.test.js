@@ -110,7 +110,7 @@ test('AGPLv3 and the build source are accessible in both languages before and af
         assert.equal(credit.replace(/<[^>]+>/g,''),prefix+' addefan · #TwitchRecap');
         assert.ok(credit.includes('href="'+repository+'"'));
         assert.ok(view.pop('license').includes('href="'+url+'"'));
-        assert.match(page,/<button class="brand" data-act="license"/);
+        assert.match(page,/<a class="brand" href="[^"]+" aria-keyshortcuts="Shift\+F10"/);
         assert.match(view.pop('license'),/© 2026 <a [^>]+>addefan<\/a>/);
         assert.match(view.pop('license'),lang==='ru'?/без гарантий/:/without warranty/);
       }
@@ -118,12 +118,12 @@ test('AGPLv3 and the build source are accessible in both languages before and af
   } finally {delete window.RECAP_SOURCE;}
 });
 test('single-file builder embeds the AGPLv3 text and excludes personal fixtures',()=>{
-  const html=require('../tools/build.js');
+  const html=require('../tools/build.js').page('ru');
   const license=require('node:fs').readFileSync(require.resolve('../LICENSE'),'utf8');
   assert.match(license,/GNU AFFERO GENERAL PUBLIC LICENSE\s+Version 3, 19 November 2007/);
   assert.ok(html.includes('id="license-text">'+license+'</script>'));
   assert.match(html,/SPDX-License-Identifier: AGPL-3\.0-only/);
-  assert.match(html,/<title>Twitch Recap<\/title>/);
+  assert.match(html,/<title>Twitch Enhanced Recap .*<\/title>/);
   for (const size of [16,32]) {
     const png=require('node:fs').readFileSync(require.resolve(`../assets/art/favicon-${size}.png`),'base64');
     assert.ok(html.includes(`<link rel="icon" type="image/png" sizes="${size}x${size}" href="data:image/png;base64,${png}">`));

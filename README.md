@@ -1,10 +1,10 @@
 # Twitch Enhanced Recap
 
-[Open your recap](https://twitch.addefan.ru/?lang=en) · [На русском](README.ru.md)
+[Open your recap](https://twitch.addefan.ru/en/) · [Guide & FAQ](https://twitch.addefan.ru/en/guide/) · [На русском](README.ru.md)
 
 See how much time you spent watching each streamer and how many messages you sent in their chat. One Twitch export can cover several years. Switch between English and Russian, then save a card as a PNG or print the report to PDF.
 
-Waiting for Twitch to send your archive? [Try the interactive demo](https://twitch.addefan.ru/?demo=1&lang=en). Explore viewer and streamer recaps for 2024–2026, open a channel’s stats, change the dates or download a sample card. The channel names are real. All activity is fictional. Loading your archive replaces the demo.
+Waiting for Twitch to send your archive? [Try the interactive demo](https://twitch.addefan.ru/en/?demo=1). Explore viewer and streamer recaps for 2024–2026, open a channel’s stats, change the dates or download a sample card. The channel names are real. All activity is fictional. Loading your archive replaces the demo.
 
 ## Get your Twitch archive
 
@@ -12,7 +12,7 @@ Waiting for Twitch to send your archive? [Try the interactive demo](https://twit
 2. Select **Viewing and Chat History** and click **Next**. This includes live streams and recordings you watched. **VOD History** tracks changes to recordings on your own channel.
 3. Choose **Custom**. Each recap runs from **November 1 of the previous year through October 31 of the selected year**, inclusive. You can request several years at once.
 4. Click **Confirm**, then **Request Report (1)**. Download the ZIP from the link in the Twitch email.
-5. Open [Twitch Enhanced Recap](https://twitch.addefan.ru/?lang=en) and click **Load archive** or drop the ZIP onto the page. Leave it zipped.
+5. Open [Twitch Enhanced Recap](https://twitch.addefan.ru/en/) and click **Load archive** or drop the ZIP onto the page. Leave it zipped.
 
 ## Explore your recap
 
@@ -27,7 +27,7 @@ Waiting for Twitch to send your archive? [Try the interactive demo](https://twit
 
 ## Privacy
 
-The page reads the archive in your browser. The ZIP and message text stay on your device. **Load images from Twitch** is on by default. To fetch avatars, covers and emotes, the browser sends Twitch logins, category names and emote IDs. Uncheck the option before importing to skip those requests. Only your language and theme preferences are saved between visits.
+The page reads the archive in your browser. The ZIP and message text stay on your device. **Load images from Twitch** is on by default. To fetch avatars, covers and emotes, the browser sends Twitch logins, category names and emote IDs. Uncheck the option before importing to skip those requests. The URL sets the language on the website. Only theme and language preferences can be stored in your browser.
 
 ## How totals are calculated
 
@@ -48,7 +48,11 @@ node tools/build.js
 node --test tests/*.test.js
 ```
 
-Open `dist/index.html` in your browser. Pushes to `main` run the tests and deploy only `dist/` to GitHub Pages. Keep personal archives and generated cards outside the repository.
+Open `dist/index.html` in your browser. Keep personal archives and generated cards outside the repository.
+
+For hosting, `node tools/build.js --pages` shares scripts, styles and artwork across the Russian and English pages. The build generates the landing pages, guides, search metadata, `robots.txt` and `sitemap.xml`. Set `SITE_URL` to your public HTTPS base URL if you host a copy on a custom domain.
+
+Pushes to `main` run the tests and deploy only `dist/` to GitHub Pages. After deployment, the original repository submits the four public URLs to IndexNow. Demo links and personal recaps are excluded.
 
 ## License
 
@@ -56,7 +60,7 @@ The original project code and documentation are licensed under the [GNU Affero G
 
 If you distribute a modified version, keep the copyright and license notices, identify your changes and their dates, and provide the corresponding source under AGPLv3. If users interact with your modified version over a network, prominently offer them the corresponding source for that version free of charge.
 
-Click the author’s name in the footer to open the project repository on GitHub. Click the Twitch Recap logo to read the license. In the license dialog, the author’s name links to the source for the deployed build.
+Click the author’s name in the footer to open the project repository on GitHub. The Twitch Recap logo takes you home. To read the license, right-click the logo or focus it and press Shift+F10. In the license dialog, the author’s name links to the source for the deployed build.
 
 This unofficial project uses the visual style of [Twitch Recap 2025](https://www.twitch.tv/annual-recap/2025), artwork from Twitch and the Instrument Sans and Inter typefaces.
 Third-party assets and libraries retain their own terms.
