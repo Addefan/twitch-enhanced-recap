@@ -128,10 +128,15 @@ window.RecapView = function (state) {
     if(!state.importArt) query.set('images','0');
     if(window.RECAP_DEMO) query.set('import','1');
     if(demo) query.set('demo','1');
-    return (state.web?'./':'')+(query.size?'?'+query:'');
+    return (state.guide?'../':state.web?'./':'')+(query.size?'?'+query:'');
   }
   const demoUrl=()=>homeUrl(true);
-  const demoLink=()=>`<a class="choose demo-link" href="${esc(demoUrl())}">${icon('play')}${t('Посмотреть демо','View demo')}</a>`;
+  const guideUrl=()=>'guide/'+(state.importArt?'':'?images=0');
+  function languageUrl(search=state.importArt?'':'?images=0') {
+    const path=state.guide?(en?'../../guide/':'../en/guide/'):(en?'../':'en/');
+    return path+search;
+  }
+  const demoLink=()=>`<a class="choose demo-link" data-page="demo" href="${esc(demoUrl())}">${icon('play')}${t('Посмотреть демо','View demo')}</a>`;
   const author='addefan', byline='made by '+author;
   const source=window.RECAP_SOURCE || 'https://github.com/Addefan/twitch-enhanced-recap';
   const repository=source.replace(/\/tree\/[a-f0-9]{40}$/i,'');
@@ -145,10 +150,10 @@ window.RecapView = function (state) {
     return href ? `<a ${attrs} hreflang="${en?'ru':'en'}" href="${esc(href)}">${names}</a>`
       : `<button ${attrs} data-act="language">${names}</button>`;
   }
-  function brand(href,src='') {
+  function brand(href) {
     const home=t('На главную','Home');
     const hint=t('Правая кнопка мыши или Shift+F10 открывает лицензию','Right-click or press Shift+F10 for the license');
-    return `<a class="brand" href="${esc(href)}" aria-keyshortcuts="Shift+F10" title="${home}. ${hint}" aria-label="Twitch ${title} · ${home}"><img data-art="twitch"${src?` src="${esc(src)}"`:''} alt="Twitch"><span>${title}<small lang="en">${byline}</small></span></a>`;
+    return `<a class="brand" href="${esc(href)}" aria-keyshortcuts="Shift+F10" data-page="home" title="${home}. ${hint}" aria-label="Twitch ${title} · ${home}"><img data-art="twitch" alt="Twitch"><span>${title}<small lang="en">${byline}</small></span></a>`;
   }
   function header() {
     const dual=r?.broadcaster && (r.available.chat || r.available.watch);
@@ -160,7 +165,7 @@ window.RecapView = function (state) {
       </nav>`:''}
       <div class="actions">
         <button class="theme" data-act="theme" role="switch" aria-checked="${state.theme==='pink'}" aria-label="${t('Розовая тема','Pink theme')}" title="${state.theme==='pink'?t('Включить сине-зелёную тему','Switch to blue and green'):t('Включить розовую тему','Switch to pink')}"></button>
-        ${languageSwitch(state.web && !r ? (en?'../':'en/')+(state.importArt?'':'?images=0') : '')}
+        ${languageSwitch(state.web && !r ? languageUrl() : '')}
         ${r?`<button class="white upload" data-act="import" aria-label="${uploader}">${icon('upload')}<span>${uploader}</span></button>
         <button class="circle" data-act="save" aria-label="${save}" title="${save}">${icon('download')}</button>`:''}
       </div>
@@ -322,12 +327,48 @@ window.RecapView = function (state) {
       ${credit}
     </footer>`;
   }
+  function guide() {
+    const title=t('Как посмотреть статистику Twitch','How to see your Twitch stats');
+    const app=t('Открыть итоги','Open your recap');
+    const questions=[
+      ['channels',t('Сколько часов я смотрел каждого стримера?','How many hours did I watch each streamer?'),
+       t('Откройте «Все каналы» и найдите стримера по нику. В карточке канала видно, сколько времени вы смотрели прямые эфиры и записи и сколько сообщений отправили. Нажмите на аватарку, чтобы открыть карточку.',
+         'Open All channels and search for a streamer by name. Select their avatar to see your live and recorded watch time separately, along with the number of messages you sent in their chat.')],
+      ['years',t('Можно ли посмотреть итоги прошлых лет?','Can I see a recap for a previous year?'),
+       t('Да, если в архиве есть активность за этот период. Нажмите на даты под ником и выберите год. Например, для итогов 2025 года нужны данные с 1 ноября 2024 года по 31 октября 2025 года. Для календарного года выберите свой период с 1 января по 31 декабря.',
+         'Yes, if your archive includes activity for that period. Click the dates below your name and choose a year. For example, the 2025 recap covers November 1, 2024 through October 31, 2025. For a calendar year, choose a custom range from January 1 through December 31.')],
+      ['days',t('Почему дней просмотра больше, чем дней в чате?','Why do my days watched and days in chat differ?'),
+       t('День просмотра засчитывается, если вы смотрели эфир или запись. День в чате засчитывается, если вы отправили сообщение. Даже минута записи в выходной стримера продлевает серию просмотров. Чтобы увидеть только прямые эфиры, снимите галочку «Учитывать записи трансляций» в настройках.',
+         'A day counts as watched if you watched a live stream or a recording. A chat day counts when you sent a message. Even one minute of a recording on a streamer’s day off extends your watch streak. Turn off “Include archived broadcasts” in Settings to count only live streams.')],
+      ['hours',t('Откуда больше 24 часов просмотра за день?','How can I have more than 24 hours in a day?'),
+       t('Время суммируется по каналам. Если вы час смотрели два стрима одновременно, в итогах будет два часа просмотра.',
+         'Watch time adds up across channels. If you watched two streams at the same time for one hour, your recap counts two hours.')],
+      ['privacy',t('Кто видит мой архив Twitch?','Who can see my Twitch archive?'),
+       t('Браузер обрабатывает ZIP на вашем устройстве. Архив и текст сообщений остаются у вас. По умолчанию браузер запрашивает у Twitch аватарки, обложки и смайлики, передавая логины, названия категорий и ID смайликов. Чтобы пропустить эти запросы, снимите галочку «Загрузить изображения с Twitch» перед открытием архива.',
+         'Your browser reads the ZIP on your device. Your archive and message text stay there. By default, the browser sends Twitch logins, category names and emote IDs to load artwork. Uncheck “Load images from Twitch” before opening your archive to skip these requests.')],
+      ['streamer',t('Где посмотреть статистику своих эфиров?','Where can I see my own streaming stats?'),
+       t('Если в архиве есть данные о ваших трансляциях за выбранный период, появится вкладка «Стример». В ней можно посмотреть время в эфире, категории и длительность самого длинного стрима.',
+         'The Streamer tab appears if your archive has broadcast data for the selected period. It shows your time live, streamed categories and longest stream.')]
+    ];
+    return `${header()}
+      <main>
+        <h1>${title}</h1>
+        <p>${t('Twitch Enhanced Recap показывает часы просмотра и сообщения по каждому каналу. Пока ждёте архив,','Twitch Enhanced Recap shows watch time and chat messages for each channel. While you wait for your export,')} <a data-page="demo" href="${esc(demoUrl())}">${t('посмотрите демо','try the demo')}</a>.</p>
+        <section id="archive" class="paper"><h2>${t('Как скачать архив Twitch','How to download your Twitch archive')}</h2>
+          ${exportSteps()}<a class="primary" data-page="home" href="${esc(homeUrl())}">${app}</a>
+        </section>
+        <section class="paper"><h2>${t('Вопросы и ответы','Frequently asked questions')}</h2>
+          ${questions.map(([id,q,a])=>`<article id="${id}"><h3><a href="#${id}">${q}</a></h3><p>${a}</p></article>`).join('\n')}
+        </section>
+      </main>
+      <footer><a class="white" data-page="home" href="${esc(homeUrl())}">${app}</a>${credit}</footer>`;
+  }
   function landing() {
     return `<main class="landing"><h1>${t('Ваш год на Twitch','Your year on Twitch')}</h1>
       <p>${t('Узнайте, сколько часов вы смотрели каждого стримера и сколько сообщений отправили в его чат.','See how many hours you watched each Twitch streamer and how many messages you sent in their chat.')}</p>
       ${fileBox()}
       <div class="help-links"><button class="guide" data-act="how">${t('Где взять архив?','How do I get my archive?')}</button>
-      ${state.web?`<a class="guide" href="guide/">${t('Вопросы и ответы','Guide &amp; FAQ')}</a>`:''}</div>
+      ${state.web?`<a class="guide" data-page="guide" href="${esc(guideUrl())}">${t('Вопросы и ответы','Guide &amp; FAQ')}</a>`:''}</div>
       ${credit}
     </main>`;
   }
@@ -348,8 +389,10 @@ window.RecapView = function (state) {
       `<section class="paper blank">${t('За этот период нет активности.','No activity in this period.')} <button class="more" data-act="settings">${t('Выбрать даты','Change dates')}</button></section>`;
     return `${header()}<main class="content">${intro()}${stats}</main>${footer()}`;
   }
+  const sceneClass='scene '+(!r?'welcome':state.demo?'demo':'');
   function page() {
-    return `<div class="scene ${!r?'welcome':state.demo?'demo':''}">${art()}<div class="page-body">${pageBody()}</div></div>`;
+    if(state.guide) return `<div class="scene welcome manual">${guide()}</div>`;
+    return `<div class="${sceneClass}">${art()}<div class="page-body">${pageBody()}</div></div>`;
   }
   function frame(title,body) {
     return `<div class="dialog-header"><h2 id="modal-title">${title}</h2><button class="dismiss" data-act="close" aria-label="${t('Закрыть','Close')}">${icon('close')}</button></div>${body}`;
@@ -442,5 +485,5 @@ window.RecapView = function (state) {
       case 'settings':return settings();
     }
   }
-  return {page,pageBody,hydrate,credit,exportSteps,languageSwitch,brand,detail,detailArt,rows,pop,rhythm,slotDetails,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName,byline,title,homeUrl,demoUrl};
+  return {page,pageBody,sceneClass,hydrate,detail,detailArt,rows,pop,rhythm,slotDetails,bitmap,draw,t,channel,day,duration,num,chats,labels,values,dates,favorites,catLabel,emoteLabel,emoteName,byline,title,homeUrl,demoUrl,guideUrl,languageUrl};
 };

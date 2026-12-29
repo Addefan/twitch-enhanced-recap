@@ -4,26 +4,12 @@
   const app=$('#app'), modal=$('#modal'), fileInput=$('#file-input'), loading=$('#loading');
   const params=new URLSearchParams(location.search);
   const web=location.protocol!=='file:' && !!$('link[rel="canonical"]');
-  // Old shared links may specify the language in the query. Keep demo and privacy flags.
-  if(web && params.has('lang')){
-    const requested=params.get('lang');
-    params.delete('lang');
-    const other=(requested==='en'||requested==='ru') && requested!==document.documentElement.lang;
-    const path=other?(requested==='en'?'en/':'../'):'./';
-    const url=path+(params.size?'?'+params:'')+location.hash;
-    if(other) RecapLanguage.activate(requested,url);
-    else history.replaceState(history.state,'',url);
-  }
   function preference(key) {
     try {return localStorage.getItem('recap-'+key);} catch {}
   }
-  const pageLang=document.documentElement.lang;
-  const state={
-    web,lang:web?pageLang:(params.get('lang')||preference('language')||pageLang)==='en'?'en':'ru',
-    tab:'viewer',recap:null,raw:null,
-    theme:preference('theme')==='pink'?'pink':'blue',
-    images:{channels:{},games:{}},online:false,importArt:params.get('images')!=='0',bitmaps:new Map(),metric:'minutes'
-  };
+  const nav=RecapNavigation;
+  let state={theme:preference('theme')==='pink'?'pink':'blue',importArt:params.get('images')!=='0'};
+  let archive, demoState;
   let view, prevFocus, panel, detailRank, scroll=0, revision=0, posterURL;
   const requested=new Set();
   const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -31,22 +17,62 @@
     document.documentElement.lang=state.lang;
     document.documentElement.dataset.theme=state.theme;
     $('meta[name="theme-color"]').content=state.theme==='pink'?'#7105b2':'#00159d';
+    const content=view && !state.guide && app.querySelector('.page-body');
     view=RecapView(state);
-    if(state.recap || !web) document.title='Twitch '+view.title+(state.demo?view.t(' · Демо',' · Demo'):state.recap?.username?' · '+state.recap.username:'');
-    // Keep the decorative stage mounted when switching language, theme or tab.
-    const content=focus && app.querySelector('.page-body');
-    if(content) content.innerHTML=view.pageBody();
-    else app.innerHTML=view.page();
+    if(!focus || focus==='.lang') nav.metadata(state);
+    if(state.recap || !window.RECAP_PAGES) document.title='Twitch '+view.title+(state.demo?view.t(' · Демо',' · Demo'):state.recap?.username?' · '+state.recap.username:'');
+    // Keep the animated artwork running across recap and home transitions.
+    if(content) {
+      content.parentElement.className=view.sceneClass;
+      content.innerHTML=view.pageBody();
+    } else app.innerHTML=view.page();
     view.hydrate(content || app);
     $('#drop').textContent=view.t('Отпустите архив здесь','Drop archive here');
     if(focus) app.querySelector(focus)?.focus({preventScroll:true});
   }
-  function setLanguage(lang) {
+  // The last imported recap and the demo live only in this tab, including on Back.
+  function visit(page,lang) {
+    close();
+    ++revision;
+    requested.clear();
+    const resumeArchive=archive && page===archive.page;
+    const saved=resumeArchive?archive:page==='demo'?demoState:null;
+    // Going back must never opt an imported archive into external image requests.
+    const importArt=state.importArt && (!resumeArchive || archive.online);
+    if(!resumeArchive && page.startsWith('archive-')) page='home';
+    state=Object.assign(saved || {},{web,page,lang,theme:state.theme,importArt,guide:page==='guide'});
+    if(page==='demo' && !state.recap) {
+      demoState=state;
+      start(createRecapSample(),importArt,true);
+    } else if(state.recap && state.online!==importArt) {
+      update(state.raw,state.info,state.options,importArt);
+    } else render();
+  }
+  function navigate(link) {
+    const page=link.dataset.page;
+    if(page!==state.page) {
+      nav.write(page,state.lang,link.href);
+      visit(page,state.lang);
+      const heading=app.querySelector('h1');
+      heading.tabIndex=-1;
+      heading.focus({preventScroll:true});
+    }
+    window.scrollTo(0,0);
+  }
+  function setLanguage() {
+    const lang=state.lang==='ru'?'en':'ru';
+    const url=view.languageUrl(state.recap?location.search:undefined);
+    nav.write(state.page,lang,web?url+location.hash:location.href,true);
     state.lang=lang;
     try{localStorage.setItem('recap-language',lang);}catch{}
     render('.lang');
   }
-  if(web) RecapLanguage.listen(setLanguage);
+  window.addEventListener('popstate',event=>{
+    // Native section links in the guide create history entries without state.
+    if(!event.state?.page) return nav.write(state.page,state.lang,location.href,true);
+    const {page,lang}=event.state;
+    if(page!==state.page || lang!==state.lang) visit(page,lang);
+  });
   function selectPeak() {
     const r=state.recap, items=r.windowDays>31?r.monthly:r.daily;
     state.index=items.reduce((best,p,i)=>p[state.metric]>items[best][state.metric]?i:best,0);
@@ -54,9 +80,14 @@
   function update(data,info,options,online,demo=state.demo) {
     const recap=RecapParse.computeRecap(data,options);
     const newFile=data!==state.raw;
+    if(newFile && !demo) {
+      const page='archive-'+Date.now();
+      nav.write(page,state.lang,view.homeUrl(),!!state.recap);
+      state=archive={web,page,theme:state.theme,lang:state.lang,importArt:online};
+    }
     if(newFile || !online) {
       state.images={channels:{},games:{}};
-      state.bitmaps.clear();
+      state.bitmaps=new Map();
     }
     Object.assign(state,{raw:data,info,options,recap,online,demo,slot:recap.chatActivity?.peak,metric:recap.minutesWatched?'minutes':'chats'});
     if(newFile || !recap.broadcaster) state.tab='viewer';
@@ -70,7 +101,7 @@
     loadArt(recap.topStreamers,games,true);
   }
   function loadArt(channels,games,initial=false) {
-    const token=revision;
+    const store=state.images;
     const user=initial && !state.demo?state.recap.username:'';
     function missing(type,key) {
       if(!key || requested.has(type+key)) return false;
@@ -81,9 +112,9 @@
     games=games.filter(g=>missing('g:',g.key)).map(g=>({key:g.key,name:g.display}));
     if(!channels.length && !games.length && !user) return;
     RecapImages.fetchAll({user,channels,games,cache:false,retries:1}).then(images=>{
-      if(token!==revision)return;
-      Object.assign(state.images.channels,images.channels);
-      Object.assign(state.images.games,images.games);
+      Object.assign(store.channels,images.channels);
+      Object.assign(store.games,images.games);
+      if(store!==state.images) return;
       if(initial) render();
       if(panel==='detail') {
         const s=state.recap.allChannels[detailRank-1];
@@ -108,6 +139,7 @@
     if(posterURL){URL.revokeObjectURL(posterURL);posterURL=null;}
     modal.innerHTML='';
     if(prevFocus?.isConnected) prevFocus.focus({preventScroll:true});
+    prevFocus=null;
   }
   function list() {
     $('#rows').innerHTML=view.rows();
@@ -171,6 +203,7 @@
   async function load(file) {
     if(!file || !loading.hidden)return;
     const online=$('#import-art')?.checked ?? state.importArt;
+    const token=revision;
     close();
     measureScrollbar();
     loading.hidden=false;
@@ -185,12 +218,10 @@
       await frame();
       const raw=await RecapParse.parseZip(await file.arrayBuffer(),{JSZip,Papa},progress);
       await frame();
-      const exitDemo=state.demo;
+      if(token!==revision) return;
       start(raw,online);
-      // Some browsers restrict changing a local file URL.
-      if(exitDemo) try{history.replaceState(null,'',view.homeUrl());}catch{}
       window.scrollTo(0,0);
-    }catch{open('error');}
+    }catch{if(token===revision) open('error');}
     finally{loading.hidden=true;fileInput.value='';}
   }
   function point(index) {
@@ -247,6 +278,11 @@
       if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom) close();
       return;
     }
+    const link=nav.link(e);
+    if(link) {
+      e.preventDefault();
+      return link.hreflang?setLanguage():navigate(link);
+    }
     const el=e.target.closest('button');
     if(!el)return;
     if(el.dataset.channel)return open('detail',Number(el.dataset.channel));
@@ -259,11 +295,7 @@
         state.theme=state.theme==='blue'?'pink':'blue';
         try{localStorage.setItem('recap-theme',state.theme);}catch{}
         return render('[data-act="theme"]');
-      case 'language': {
-        const lang=state.lang==='ru'?'en':'ru';
-        if(web) RecapLanguage.activate(lang,(lang==='en'?'en/':'../')+location.search+location.hash);
-        return setLanguage(lang);
-      }
+      case 'language':return setLanguage();
       case 'viewer':case 'streamer':
         state.tab=action;
         return render('[data-act="'+action+'"]');
@@ -307,7 +339,10 @@
     if(e.target.id==='import-art') {
       state.importArt=e.target.checked;
       if(!state.recap) $('.demo-link').href=view.demoUrl();
-      if(web && !state.recap) $('.lang').href=(state.lang==='ru'?'en/':'../')+(state.importArt?'':'?images=0');
+      if(web && !state.recap) {
+        $('.lang').href=view.languageUrl();
+        $('a.guide').href=view.guideUrl();
+      }
       $('.brand').href=view.homeUrl();
     }
   });
@@ -319,10 +354,18 @@
   window.addEventListener('drop',e=>{
     e.preventDefault();$('#drop').hidden=true;load(e.dataTransfer.files[0]);
   });
-  if(params.get('demo')==='1') {
-    // The sample profile should never appear as a real viewer in search results.
-    if(web) $('meta[name="robots"]').content='noindex,follow';
-    start(createRecapSample(),state.importArt,true);
-  } else if(window.RECAP_DEMO && !params.has('import')) start(personalData(RECAP_DEMO));
-  else render();
+  const pageLang=document.documentElement.lang;
+  const requestedLang=params.get('lang') || (!web && preference('language'));
+  const lang=['ru','en'].includes(requestedLang)?requestedLang:pageLang;
+  const page=$('.manual')?'guide':params.get('demo')==='1'?'demo':'home';
+  let url=location.href;
+  // Normalize old shared links without making another request.
+  if(web && params.has('lang')){
+    params.delete('lang');
+    const other=RecapView({lang:pageLang,guide:page==='guide'}).languageUrl('');
+    url=(lang===pageLang?'./':other)+(params.size?'?'+params:'')+location.hash;
+  }
+  nav.write(page,lang,url,true);
+  visit(page,lang);
+  if(window.RECAP_DEMO && page==='home' && !params.has('import')) start(personalData(RECAP_DEMO));
 })();

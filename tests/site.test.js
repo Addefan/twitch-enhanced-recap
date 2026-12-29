@@ -29,6 +29,7 @@ test('both languages expose readable pages, reciprocal links and matching metada
     assert.ok(html.includes('name="twitter:card" content="summary_large_image"'));
     titles.add(html.match(/<title>(.+?)<\/title>/)[1]);
     assert.equal(html.match(/<h1>/g).length,1);
+    assert.equal(html.match(/data-act="theme" role="switch"/g)?.length,1);
     const langLink=html.match(/<a class="segment lang" [^>]*href="([^"]+)"/)[1];
     assert.equal(new URL(langLink,expected).href,root.href+(lang==='ru'?'en/':'')+dir);
     if(guide) {
@@ -45,36 +46,54 @@ test('both languages expose readable pages, reciprocal links and matching metada
   assert.equal(titles.size,4);
 });
 
-test('ordinary language clicks update the current history entry and metadata, modified clicks stay native',()=>{
-  const script=fs.readFileSync(path.join(__dirname,'../assets/js/language.js'),'utf8');
-  for(const manual of [false,true]) {
-    const recapPages={ru:pageInfo('ru',manual),en:pageInfo('en',manual)};
-    const nodes={}, replacements=[], renders=[];
-    let click;
-    const document={
-      documentElement:{lang:'ru'},
-      querySelector:selector=>nodes[selector]??={},
-      addEventListener(type,fn){if(type==='click') click=fn;}
-    };
-    const history={replaceState(state,title,url){replacements.push(url.href);}};
-    const location={hash:manual?'#privacy':''};
-    vm.runInNewContext(script+'\nRecapLanguage.listen(lang=>renders.push(lang));',
-      {URL,document,history,location,recapPages,renders});
-    const href=recapPages.en.url+(manual?'':'?images=0');
-    const target={closest:selector=>selector==='a.lang'?{href,hreflang:'en'}:null};
-    for(const modifier of [{ctrlKey:true},{metaKey:true},{shiftKey:true},{altKey:true},{button:1}]) {
-      click({target,button:0,...modifier,preventDefault:()=>assert.fail('native click intercepted')});
+function navigation() {
+  const script=fs.readFileSync(path.join(__dirname,'../assets/js/navigation.js'),'utf8');
+  const nodes={}, visits=[];
+  const document={querySelector:key=>nodes[key]??={}};
+  const history={
+    pushState(state,title,url){visits.push({state,url});},
+    replaceState(state,title,url){visits[visits.length-1]={state,url};}
+  };
+  const window={RECAP_PAGES:Object.fromEntries(['ru','en'].map(lang=>[
+    lang,{home:pageInfo(lang,false),guide:pageInfo(lang,true)}
+  ]))};
+  vm.runInNewContext(script,{document,history,window,location:root});
+  return {nav:window.RecapNavigation,nodes,visits,document};
+}
+
+test('internal links stay native for modified clicks, history contains only a screen and language',()=>{
+  const {nav,visits}=navigation();
+  const link={dataset:{page:'guide'}};
+  const target={closest:selector=>selector.includes('a[data-page]')?link:null};
+  assert.equal(nav.link({target,button:0}),link);
+  for(const modifier of [{ctrlKey:true},{metaKey:true},{shiftKey:true},{altKey:true},{button:1},{defaultPrevented:true}]) {
+    assert.equal(nav.link({target,button:0,...modifier}),undefined);
+  }
+  nav.write('home','ru','/');
+  nav.write('guide','ru','/guide/');
+  nav.write('guide','en','/en/guide/',true);
+  nav.write('demo','en','/en/?demo=1');
+  nav.write('archive-3','en','/en/',true);
+  assert.deepEqual(JSON.parse(JSON.stringify(visits)),[
+    {state:{page:'home',lang:'ru'},url:'/'},
+    {state:{page:'guide',lang:'en'},url:'/en/guide/'},
+    {state:{page:'archive-3',lang:'en'},url:'/en/'}
+  ]);
+});
+
+test('returning home restores indexing, canonical URLs and language links after a guide or recap',()=>{
+  const {nav,document,nodes}=navigation();
+  for(const [lang,guide,recap] of [['ru',false,null],['en',true,null],['en',false,{username:'private'}],['ru',false,null]]) {
+    nav.metadata({lang,guide,recap});
+    const info=pageInfo(lang,guide);
+    assert.equal(document.title,info.title);
+    assert.equal(nodes['link[rel=canonical]'].href,info.url);
+    assert.equal(nodes['meta[name=robots]'].content,recap?'noindex,follow':'index,follow,max-image-preview:large');
+    assert.equal(nodes['meta[property="og:locale"]'].content,info.tags['og:locale']);
+    for(const code of ['ru','en','x-default']) {
+      assert.equal(nodes['link[hreflang="'+code+'"]'].href,pageInfo(code==='en'?'en':'ru',guide).url);
     }
-    let prevented=false;
-    click({target,button:0,preventDefault(){prevented=true;}});
-    assert.ok(prevented);
-    assert.deepEqual(replacements,[href+location.hash]);
-    assert.deepEqual(renders,['en']);
-    assert.equal(document.documentElement.lang,'en');
-    assert.equal(document.title,recapPages.en.title);
-    assert.equal(nodes['link[rel=canonical]'].href,recapPages.en.url);
-    assert.equal(nodes['meta[property="og:locale"]'].content,'en_US');
-    assert.deepEqual(JSON.parse(nodes['script[type="application/ld+json"]'].textContent),recapPages.en.schema);
+    assert.deepEqual(JSON.parse(nodes['script[type="application/ld+json"]'].textContent),info.schema);
   }
 });
 
@@ -92,6 +111,10 @@ test('hosted build has complete local assets, query-free sitemap and no private 
     assert.doesNotMatch(url,/[?#]/);
     const file=url.slice(root.href.length)+'index.html';
     const html=read(file);
+    assert.match(html,/<script src="[^"]*media\/app\.js/);
+    for(const dest of ['home','demo',...(file.includes('guide/')?[]:['guide'])]){
+      assert.ok(html.includes('data-page="'+dest+'"'));
+    }
     for(const [,ref] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
       const resolved=new URL(ref,url);
       if(resolved.origin!==root.origin) continue;

@@ -16,6 +16,8 @@ Waiting for Twitch to send your archive? [Try the interactive demo](https://twit
 
 ## Explore your recap
 
+Click the logo to go home. Use your browser’s **Back** button to return to the last recap you opened. The tab keeps it in memory until you reload the page, close the tab or open another archive.
+
 - Use the two color swatches in the header to switch between blue and green (the default) and pink. The choice applies to both tabs and to PNG and PDF exports.
 - Click the dates below your name to pick a recap year, the full export or a custom range. A year appears if it has at least one dated event. For partial years, only the activity in your archive counts.
 - Click a streamer's avatar or stats to see live and recorded viewing time, days watched, days in chat, your longest viewing streak and the channel’s share of your messages. The top category shows how much of your time on that channel you spent watching it. **All channels** includes channels where you only chatted.
