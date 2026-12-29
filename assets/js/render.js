@@ -279,7 +279,7 @@ window.RecapView = function (state) {
       r.minutesWatched && [t('В среднем за активный день','Per active day'),duration(r.avgMinutesPerActiveDay),t('Суммарно по всем каналам','Across all channels')],
       chat.chats && [t('Больше всего сообщений за день','Most chats in one day'),num(chat.chats),day(chat.date)],
       r.topChatChannel && [t('Самый активный чат','Most active chat'),channelLink(r.topChatChannel.key),chats(r.topChatChannel.chats)],
-      r.minutesWatched && [t('Рекорд по времени за день','Most hours in one day'),duration(r.busiestDay.minutes),day(r.busiestDay.date)+t(' · с учётом параллельных просмотров',' · includes simultaneous streams')],
+      r.minutesWatched && [t('Рекорд по времени за день','Most hours in one day'),duration(r.busiestDay.minutes),day(r.busiestDay.date)+'<br>'+t('с учётом параллельных просмотров','includes simultaneous streams')],
       r.channelsWatched && [t('Просмотрено каналов','Channels watched'),num(r.channelsWatched),t('Категорий','Categories')+' · '+num(r.categoriesWatched)],
       record && [t('Рекорд сообщений за час','Most messages in one hour'),num(record.count),day(record.day)+'<br><time datetime="'+clock(record.hour)+'">'+hourRange(record.hour)+'</time>'],
       streak && [t('Дней подряд на одном канале','Longest channel streak in days'),num(streak.days),channelLink(leader.key)+' · '+day(streak.start,false)+(streak.days>1?' – '+day(streak.end,false):'')]
