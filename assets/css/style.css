@@ -39,7 +39,7 @@
   --action-hover:#132597;
   --chart:#3161f1;
   --bar-muted:#aac6ff;
-  --edge:#00159d;
+  --edge:#003475;
   --tint:#d9ecff;
   --field:radial-gradient(ellipse 75% 47% at 50% 91%,#1d68ff 0%,transparent 77%),
      linear-gradient(#00159d 0%,#006349 34%,#005459 71%,#00159d);
@@ -63,7 +63,7 @@
   --action-hover:#530da8;
   --chart:#8337ed;
   --bar-muted:#c9b4ff;
-  --edge:#6505a2;
+  --edge:#8b06b4;
   --tint:#eed8ff;
   --field:radial-gradient(ellipse 75% 47% at 50% 91%,#ec1ec4 0%,transparent 77%),
      linear-gradient(#8604b5 0%,#b605c8 34%,#7803ac 73%,#560595);
@@ -99,6 +99,17 @@ a {color:var(--action)}
   /* Fade the oversized radial gradients into the page before this layer ends. */
   -webkit-mask-image:linear-gradient(#000 75%,transparent 100%);
   mask-image:linear-gradient(#000 75%,transparent 100%);
+}
+/* A classic scrollbar exposes the root color. Blend into it beneath the artwork,
+   keeping the same width when a dialog temporarily hides the scrollbar. */
+@media screen {
+  .scene::after {
+    content:"";position:absolute;inset:0 0 0 auto;z-index:-2;pointer-events:none;
+    width:min(16vw,(100vw - 100% + var(--scroll-gap,0px)) * 24);
+    background:var(--edge);
+    -webkit-mask-image:linear-gradient(to left,#000,#000e 20%,#0002 80%,transparent);
+    mask-image:linear-gradient(to left,#000,#000e 20%,#0002 80%,transparent);
+  }
 }
 .stage {position:absolute;top:0;left:0;right:var(--scroll-gap,0px);max-width:1700px;margin-inline:auto;height:clamp(330px,28vw,440px);pointer-events:none;z-index:-1}
 .prop,.shine {position:absolute;display:block;user-select:none;pointer-events:none}
