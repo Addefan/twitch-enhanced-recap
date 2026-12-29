@@ -134,9 +134,7 @@ window.makePoster = async function (state, view) {
       const x=games.length?1401:800;
       rect(games.length?1239:37,1420,games.length?324:1526,432,26);
       pill(view.emoteLabel,x,1484,27,299);
-      c.save();rect(x-90,1558,180,180,90,paper);c.clip();
       const drawn=await draw(c,'emotes',emote.id,x-90,1558,180,180);
-      c.restore();
       if(!drawn)c.drawImage(await bitmap(ART.heart),x-100,1548,200,200);
       text(view.emoteName(emote)+' × '+num(emote.count),x,1799,35,630,ink,games.length?290:1200);
     }

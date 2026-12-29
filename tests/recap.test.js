@@ -177,6 +177,24 @@ test('channel and category links are separate from detail buttons, with a channe
   assert.doesNotMatch(view.detail({...a,key:'bad" onclick="alert(1)'},false),/ onclick="/);
 });
 
+test('exported emotes fit the full image and center it without stretching',async()=>{
+  const bitmaps=new Map();
+  const view=RecapView({recap:null,online:true,bitmaps});
+  for(const [id,w,h] of [['25',75,84],['41',57,81],['wide',112,56],['425618',112,112]]) {
+    const image={naturalWidth:w,naturalHeight:h};
+    bitmaps.set(parse.emoteUrl(id),Promise.resolve(image));
+    let args;
+    const ctx={drawImage(...values){args=values;}};
+    assert.ok(await view.draw(ctx,'emotes',id,10,20,180,180));
+    assert.deepEqual(args.slice(0,5),[image,0,0,w,h]);
+    const [x,y,width,height]=args.slice(5);
+    assert.equal(Math.max(width,height),180);
+    assert.ok(Math.abs(width/height-w/h)<1e-9);
+    assert.equal(x+width/2,100);
+    assert.equal(y+height/2,110);
+  }
+});
+
 test('Twitch emotes play as native images in both the highlight and the list',async()=>{
   const data=await archive({chat_messages:'time,channel,body,msg_id,filtered_tags\n2024-06-10 02:00:00,alpha,Wave,1,emotes=emotesv2_test:0-3'});
   const info=parse.detectWindow(data), recap=parse.computeRecap(data,info);

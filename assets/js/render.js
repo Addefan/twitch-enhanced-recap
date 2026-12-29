@@ -95,7 +95,13 @@ window.RecapView = function (state) {
     if (!pic) return false;
     const im=await bitmap(pic.src);
     if(!im) return false;
-    ctx.drawImage(im,...(pic.crop||[0,0,im.naturalWidth,im.naturalHeight]),x,y,width,height);
+    const source=pic.crop||[0,0,im.naturalWidth,im.naturalHeight];
+    if(kind==='emotes') {
+      // Match object-fit: contain in the browser, including legacy Twitch emotes.
+      const scale=Math.min(width/source[2],height/source[3]);
+      const w=source[2]*scale, h=source[3]*scale;
+      ctx.drawImage(im,...source,x+(width-w)/2,y+(height-h)/2,w,h);
+    } else ctx.drawImage(im,...source,x,y,width,height);
     return true;
   }
   function hydrate(root) {
