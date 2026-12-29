@@ -101,8 +101,16 @@
       if(bounds) el.value=bounds[k];
     }
   }
+  function measureScrollbar() {
+    const width=window.innerWidth-document.documentElement.clientWidth;
+    document.body.style.setProperty('--scrollbar-width',Math.max(0,width)+'px');
+  }
   function open(type,rank) {
-    if(!modal.open) prevFocus=document.activeElement;
+    if(!modal.open) {
+      prevFocus=document.activeElement;
+      // An error dialog can take over the existing loading overlay's scroll lock.
+      if(loading.hidden) measureScrollbar();
+    }
     const back=panel==='all';
     if(back) scroll=$('.channel-list').scrollTop;
     panel=type;
@@ -142,6 +150,7 @@
     if(!file || !loading.hidden)return;
     const online=$('#import-art')?.checked ?? state.importArt;
     close();
+    measureScrollbar();
     loading.hidden=false;
     const t=view.t;
     function progress({pct}) {

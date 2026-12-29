@@ -72,7 +72,7 @@
   --welcome:radial-gradient(ellipse at 50% 63%,#ff4031 0%,#ff0cb7 45%,#7d04ab 87%);
 }
 * { box-sizing:border-box }
-html { background:var(--edge); scrollbar-color:#ffffff80 transparent; scrollbar-gutter:stable }
+html { background:var(--edge); scrollbar-color:#ffffff80 transparent }
 body,h1,h2,p {margin:0}
 [hidden] {display:none!important}
 button,input,select {font:inherit;color:inherit;letter-spacing:inherit}
@@ -89,6 +89,7 @@ a {color:var(--action)}
 .icon {height:1.2em;width:1.2em;flex:none}
 .scene {
   position:relative; isolation:isolate; overflow:clip; min-height:100svh;
+  padding-right:var(--scroll-gap,0px);
   background:var(--field);
 }
 .scene:before {
@@ -99,7 +100,7 @@ a {color:var(--action)}
   -webkit-mask-image:linear-gradient(#000 75%,transparent 100%);
   mask-image:linear-gradient(#000 75%,transparent 100%);
 }
-.stage {position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(100%,1700px);height:clamp(330px,28vw,440px);pointer-events:none;z-index:-1}
+.stage {position:absolute;top:0;left:0;right:var(--scroll-gap,0px);max-width:1700px;margin-inline:auto;height:clamp(330px,28vw,440px);pointer-events:none;z-index:-1}
 .prop,.shine {position:absolute;display:block;user-select:none;pointer-events:none}
 .dice {width:clamp(334px,34vw,540px);left:-9%;top:19%;rotate:-11deg;animation:drift 9s ease-in-out infinite}
 .controller {width:clamp(415px,41vw,670px);right:-10%;top:1%;scale:-1 1;rotate:-12deg;animation:drift 10s -4s ease-in-out infinite}
@@ -330,7 +331,8 @@ dialog .demo-link {min-height:44px;font-size:16px;padding:12px 24px}
 #drop {pointer-events:none;color:white;font-size:32px}
 #loading>div {width:min(90%,430px);padding:36px}
 progress {accent-color:var(--action);width:100%;margin-top:16px}
-body:has(dialog[open]),body:has(#loading:not([hidden])) {overflow:hidden}
+/* Keep the content in place while the gradient and backdrop fill the viewport. */
+body:has(dialog[open],#loading:not([hidden])) {overflow:hidden;--scroll-gap:var(--scrollbar-width,0px)}
 dialog {width:min(500px,94%);padding:26px 28px 30px;border-radius:22px;border:none;background:var(--paper);color:var(--ink);max-height:90svh;scrollbar-color:#a17ee0 transparent}
 dialog[open] {animation:open .18s ease-out}
 dialog::backdrop {background:#20023bb3;backdrop-filter:blur(6px)}
