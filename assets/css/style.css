@@ -41,11 +41,17 @@
   --bar-muted:#aac6ff;
   --edge:#003475;
   --tint:#d9ecff;
-  --field:radial-gradient(ellipse 75% 47% at 50% 91%,#1d68ff 0%,transparent 77%),
-     linear-gradient(#00159d 0%,#006349 34%,#005459 71%,#00159d);
-  --wash:radial-gradient(ellipse 65% 58% at 50% 47%,#0014a0 0%,#2063ff 29%,#006347 63%,#002579 89%,transparent),
-    linear-gradient(#00159d,#003478 50%,transparent);
-  --welcome:radial-gradient(ellipse at 50% 61%,#00159d 0%,#1955ed 26%,#00604a 55%,#00159d 94%);
+  --field-glow:#1d68ff;
+  --field-colors:#00159d,#093ab8 34%,#071e9c 73%,#000e75;
+  --wash-colors:#0014a0 2%,#2063ff 23%,#106494 47%,#006347 60%,#064597 76%,transparent;
+  --wash-base:#00159d,#063bb4 49%,transparent;
+  --wash-mobile:#0014a0,#2063ff 40%,#006347 64%,transparent;
+  --wash-mobile-base:#00159d;
+  --field:radial-gradient(ellipse 75% 47% at 50% 91%,var(--field-glow),transparent 77%),
+    linear-gradient(var(--field-colors));
+  --wash:radial-gradient(ellipse 64% 57% at 50% 44%,var(--wash-colors)),
+    linear-gradient(var(--wash-base));
+  --welcome:radial-gradient(ellipse at 50% 61%,#00159d 0%,#1955ed 26%,#00604a 55%,#00159d 100%);
   --gap:clamp(14px,1.45vw,22px);
   --round:clamp(18px,1.55vw,25px);
   --unit: min(1vw,15px);
@@ -65,14 +71,17 @@
   --bar-muted:#c9b4ff;
   --edge:#8b06b4;
   --tint:#eed8ff;
-  --field:radial-gradient(ellipse 75% 47% at 50% 91%,#ec1ec4 0%,transparent 77%),
-     linear-gradient(#8604b5 0%,#b605c8 34%,#7803ac 73%,#560595);
-  --wash:radial-gradient(ellipse 64% 57% at 50% 44%,#ff4426 2%,#fb2441 23%,#fd1c9a 47%,#f713cc 60%,#ba0fc7 76%,#7c06ac00 100%),
-    linear-gradient(#7103aa,#a006b6 49%,#b304c700);
-  --welcome:radial-gradient(ellipse at 50% 63%,#ff4031 0%,#ff0cb7 45%,#7d04ab 87%);
+  --field-glow:#ec1ec4;
+  --field-colors:#8604b5,#b605c8 34%,#7803ac 73%,#560595;
+  --wash-colors:#ff4426 2%,#fb2441 23%,#fd1c9a 47%,#f713cc 60%,#ba0fc7 76%,#7c06ac00;
+  --wash-base:#7103aa,#a006b6 49%,#b304c700;
+  --wash-mobile:#ff4030,#fc146f 40%,#f116ce 64%,#8905af00;
+  --wash-mobile-base:#7605ac;
+  --welcome:radial-gradient(ellipse at 50% 63%,#ff4031 0%,#ff0cb7 45%,#7d04ab 100%);
 }
 * { box-sizing:border-box }
 html { background:var(--edge); scrollbar-color:#ffffff80 transparent }
+body { background:var(--field) }
 body,h1,h2,p {margin:0}
 [hidden] {display:none!important}
 button,input,select {font:inherit;color:inherit;letter-spacing:inherit}
@@ -545,8 +554,11 @@ dd {font-size:23px;font-weight:620;margin:3px 0}
   .welcome .dice {left:-23%}
 }
 @media(max-width:560px) {
-  .scene:before {height:1200px}
-  :root[data-theme=pink] .scene:before {background:radial-gradient(ellipse 104% 39% at 50% 38%,#ff4030,#fc146f 40%,#f116ce 64%,#8905af00),linear-gradient(#7605ac,#b304c700)}
+  .scene:before {
+    height:1200px;
+    background:radial-gradient(ellipse 104% 39% at 50% 38%,var(--wash-mobile)),
+      linear-gradient(var(--wash-mobile-base),transparent);
+  }
   .welcome:before {display:none}
   .profile {padding-top:25px}
   .avatar {width:96px}
@@ -630,6 +642,14 @@ dd {font-size:23px;font-weight:620;margin:3px 0}
   .demo-hint {display:none}
   @page {size:A4;margin:8mm}
   * {print-color-adjust:exact;-webkit-print-color-adjust:exact;animation:none!important}
+  /* Printed sheets have no upper oval, so keep the green in the page background. */
+  :root:not([data-theme=pink]) {--field-colors:#00159d,#006349 34%,#005459 71%,#00159d}
+  html {background:var(--edge)!important}
+  body {position:relative;background:transparent!important}
+  body::before {content:"";position:fixed;inset:0;z-index:0;background:var(--field);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .scene {position:relative;z-index:1;background:transparent!important}
+  .scene:before {display:none}
+  .scene::after {display:none}
   :root {--gap:10px}
   header .actions,nav.tabs,footer,dialog,.more,.period .icon,.glasses,.keyboard,.live,.streamer::after {display:none!important}
   .content {width:96%}

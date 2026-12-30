@@ -1,6 +1,7 @@
 // Standalone 4:5 share card. Render from the same formatted values as the screen.
-window.makePoster = async function (state, view) {
+window.makePoster = async function (state, view, cancelled=()=>false) {
   const {t,bitmap,draw,labels,values,channel,duration,chats,num} = view;
+  const checkCancelled=()=>{if(cancelled()) throw new Error('Poster cancelled');};
   const r=state.recap, broadcaster=state.tab==='streamer'?r.broadcaster:null;
   const styles=getComputedStyle(document.documentElement);
   const color=key=>styles.getPropertyValue('--'+key).trim();
@@ -10,7 +11,9 @@ window.makePoster = async function (state, view) {
   canvas.width=1600; canvas.height=2000;
   const c=canvas.getContext('2d');
   const [logo,die,pad,glasses,live]=await Promise.all(['twitch','dice','controller','glasses','live'].map(x=>bitmap(ART[x])));
+  checkCancelled();
   await document.fonts.ready;
+  checkCancelled();
   c.textAlign='center'; c.textBaseline='middle';
   function rect(x,y,w,h,rad,color=paper) {
     c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,rad);c.fill();
@@ -57,9 +60,11 @@ window.makePoster = async function (state, view) {
     c.shadowColor='#dbf4ff';c.shadowBlur=22;c.fillStyle='#fff';c.fill();c.restore();
   }
   async function avatar(key,x,y,size){
+    checkCancelled();
     c.save();c.beginPath();c.arc(x,y,size/2,0,Math.PI*2);c.clip();
     rect(x-size/2,y-size/2,size,size,0,'#7424cf');
     if(!await draw(c,'channels',key,x-size/2,y-size/2,size,size)){
+      checkCancelled();
       text(channel(key).slice(0,2).toUpperCase(),x,y,size*.38,640,'white');
     }
     c.restore();
@@ -135,6 +140,7 @@ window.makePoster = async function (state, view) {
       rect(games.length?1239:37,1420,games.length?324:1526,432,26);
       pill(view.emoteLabel,x,1484,27,299);
       const drawn=await draw(c,'emotes',emote.id,x-90,1558,180,180);
+      checkCancelled();
       if(!drawn)c.drawImage(await bitmap(ART.heart),x-100,1548,200,200);
       text(view.emoteName(emote)+' × '+num(emote.count),x,1799,35,630,ink,games.length?290:1200);
     }

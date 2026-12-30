@@ -10,7 +10,7 @@
   const nav=RecapNavigation;
   let state={theme:preference('theme')==='pink'?'pink':'blue',importArt:params.get('images')!=='0'};
   let archive, demoState;
-  let view, prevFocus, panel, detailRank, scroll=0, revision=0, posterURL;
+  let view, prevFocus, panel, detailRank, scroll=0, revision=0, posterURL, posterJob=0;
   const requested=new Set();
   const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   function render(focus) {
@@ -134,6 +134,7 @@
     update(data,info,{start:info.start,end:info.end,includeVods:true,mode:info.mode},online,demo);
   }
   function close() {
+    ++posterJob;
     if(modal.open) modal.close();
     panel=null;
     if(posterURL){URL.revokeObjectURL(posterURL);posterURL=null;}
@@ -182,10 +183,11 @@
     (modal.querySelector('[autofocus]')||modal.querySelector('.dismiss')).focus({preventScroll:true});
     if(type==='save'){
       const preview=$('#preview');
-      window.makePoster(state,view).then(canvas=>{
-        if(!preview.isConnected)return;
+      const job=++posterJob;
+      window.makePoster(state,view,()=>job!==posterJob).then(canvas=>{
+        if(job!==posterJob || !preview.isConnected)return;
         canvas.toBlob(blob=>{
-          if(!preview.isConnected)return;
+          if(job!==posterJob || !preview.isConnected)return;
           if(!blob){preview.textContent=view.t('Выберите PDF','Choose PDF');return;}
           posterURL=URL.createObjectURL(blob);
           const img=new Image();
@@ -311,7 +313,11 @@
       case 'back':return open('all');
       case 'close':return close();
       case 'browse':return fileInput.click();
-      case 'pdf':close();window.print();return;
+      case 'pdf':
+        ++posterJob;
+        close();
+        requestAnimationFrame(()=>window.print());
+        return;
       default:return open(action);
     }
   });
