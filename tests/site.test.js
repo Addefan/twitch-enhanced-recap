@@ -104,6 +104,10 @@ test('hosted build has complete local assets, query-free sitemap and no private 
   const read=name=>fs.readFileSync(path.join(dir,name),'utf8');
   assert.match(read('robots.txt'),/^User-agent: \*\nAllow: \/\n/);
   assert.ok(read('robots.txt').includes('Sitemap: '+root.href+'sitemap.xml'));
+  assert.equal(read('google0ab8fe0200bd9d89.html'),'google-site-verification: google0ab8fe0200bd9d89.html\n');
+  assert.match(read('yandex_d27cc2e0a023254b.html'),/Verification: d27cc2e0a023254b/);
+  assert.match(read('BingSiteAuth.xml'),/D485543A7F4EDAB192B2C2F6E025456F/);
+  assert.ok(read('llms.txt').includes('https://github.com/Addefan/twitch-enhanced-recap'));
   const listed=[...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
   assert.deepEqual(listed,pages);
   assert.equal(listed.length,4);

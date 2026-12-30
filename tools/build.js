@@ -14,7 +14,8 @@ const window={RECAP_SOURCE:source};
 vm.runInNewContext(read('assets/js/render.js'),{window,URLSearchParams});
 const template=read('tools/page.html')
   .replace('../assets/art/favicon-32.png',uri('assets/art/favicon-32.png'))
-  .replace('../assets/art/favicon-16.png',uri('assets/art/favicon-16.png'));
+  .replace('../assets/art/favicon-16.png',uri('assets/art/favicon-16.png'))
+  .replace('../assets/art/favicon-180.png',uri('assets/art/favicon-180.png'));
 const css=read('assets/fonts/font.css')+read('assets/css/style.css').replace(
   /\.\.\/fonts\/([\w-]+.woff2)/g,(_,name)=>uri('assets/fonts/'+name,'font/woff2'));
 const license='\n<!-- Instrument Sans license\n'+read('assets/fonts/OFL.txt')+'\n-->';

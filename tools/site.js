@@ -16,8 +16,8 @@ const escape=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<
 function pageInfo(lang,guide) {
   const en=lang==='en', url=urls(lang,guide);
   const title=guide
-    ? (en?'How to get your Twitch data and read your recap':'Как скачать архив Twitch и посмотреть статистику по каналам')
-    : (en?'Twitch Enhanced Recap — Watch time and chat stats by channel':'Twitch Enhanced Recap — часы просмотра и сообщения по каналам');
+    ? (en?'How to get your Twitch archive and recap':'Как скачать архив Twitch и посмотреть итоги')
+    : (en?'Twitch Enhanced Recap — watch time and chat stats':'Twitch Enhanced Recap — статистика просмотров и сообщений');
   const description=guide
     ? (en?'Request your Twitch archive, choose a date range and see how live streams, VODs, chat messages and watch streaks count toward your recap.'
       :'Как запросить историю просмотров и чата на Twitch, выбрать год и проверить, как записи трансляций влияют на часы просмотра и серии по дням.')
@@ -61,6 +61,37 @@ function metadata(lang,guide) {
 function searchFiles() {
   const files={
     'robots.txt':`User-agent: *\nAllow: /\n\nSitemap: ${root.href}sitemap.xml\n`,
+    'google0ab8fe0200bd9d89.html':'google-site-verification: google0ab8fe0200bd9d89.html\n',
+    'yandex_d27cc2e0a023254b.html':`<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    </head>
+    <body>Verification: d27cc2e0a023254b</body>
+</html>
+`,
+    'BingSiteAuth.xml':`<?xml version="1.0"?>
+<users>
+\t<user>D485543A7F4EDAB192B2C2F6E025456F</user>
+</users>
+`,
+    'llms.txt':`# Twitch Enhanced Recap
+
+> A private, browser-only recap for Twitch exports. It shows watch time and chat messages by channel, plus categories, emotes, personal records and streamer stats when the archive contains broadcast data.
+
+## Public pages
+- ${urls('ru')} — Russian landing page for Twitch Enhanced Recap.
+- ${urls('en')} — English landing page for Twitch Enhanced Recap.
+- ${urls('ru',true)} — Russian archive instructions and FAQ.
+- ${urls('en',true)} — English archive instructions and FAQ.
+
+## How it works
+- The user loads a Twitch ZIP in the browser. The archive and message text stay on the device.
+- A recap year covers November 1 of the previous year through October 31 of the selected year. Custom ranges are also supported.
+- Personal pages and demo parameters are client-side views and are excluded from the sitemap.
+
+## Source
+- https://github.com/Addefan/twitch-enhanced-recap
+`,
     'sitemap.xml':`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${pages.map(url=>'  <url><loc>'+escape(url)+'</loc></url>').join('\n')}

@@ -124,9 +124,11 @@ test('single-file builder embeds the AGPLv3 text and excludes personal fixtures'
   assert.ok(html.includes('id="license-text">'+license+'</script>'));
   assert.match(html,/SPDX-License-Identifier: AGPL-3\.0-only/);
   assert.match(html,/<title>Twitch Enhanced Recap .*<\/title>/);
-  for (const size of [16,32]) {
+  for (const size of [16,32,180]) {
     const png=require('node:fs').readFileSync(require.resolve(`../assets/art/favicon-${size}.png`),'base64');
-    assert.ok(html.includes(`<link rel="icon" type="image/png" sizes="${size}x${size}" href="data:image/png;base64,${png}">`));
+    const rel=size===180?'apple-touch-icon':'icon';
+    const type=size===180?'':' type="image/png"';
+    assert.ok(html.includes(`<link rel="${rel}"${type} sizes="${size}x${size}" href="data:image/png;base64,${png}">`));
   }
   assert.doesNotMatch(html,/\b(?:src|href)="(?:\.\.\/)?assets\//);
   assert.doesNotMatch(html,/window\.RECAP_DEMO\s*=|window\.SHEETS\s*=|window\.personalArt\s*=|window\.personalData\s*=/i);
