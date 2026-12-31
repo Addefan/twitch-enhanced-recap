@@ -43,18 +43,29 @@ The page reads the archive in your browser. The ZIP and message text stay on you
 
 ## Build and test
 
-Use Node.js 22. The repository includes JSZip and Papa Parse.
+Use Node.js 22.12 or later. npm installs the build and code quality tools. The repository includes JSZip and Papa Parse.
 
 ```sh
-node tools/build.js
-node --test tests/*.test.js
+npm ci
+npm run check
+npm run build
 ```
 
 Open `dist/index.html` in your browser. Keep personal archives and generated cards outside the repository.
 
-For hosting, `node tools/build.js --pages` shares scripts, styles and artwork across the Russian and English pages. The build generates the landing pages, guides, search metadata, `robots.txt` and `sitemap.xml`. Set `SITE_URL` to your public HTTPS base URL if you host a copy on a custom domain.
+For hosting, `npm run build:pages` shares scripts, styles and artwork across the Russian and English pages. The build generates the landing pages, guides, search metadata, `robots.txt` and `sitemap.xml`. Set `SITE_URL` to your public HTTPS base URL if you host a copy on a custom domain.
 
-Pushes to `main` run the tests and deploy only `dist/` to GitHub Pages. After deployment, the original repository submits the four public URLs to IndexNow. Demo links and personal recaps are excluded.
+Pull requests to `main` run the checks and build the site. Pushes to `main` also deploy only `dist/` to GitHub Pages. After deployment, the original repository submits the four public URLs to IndexNow. Demo links and personal recaps are excluded.
+
+### Working on the code
+
+- `assets/js/app.js` connects navigation and session state to the event handlers in `ui/`.
+- `assets/js/stats/` reads the archive and calculates statistics. Both the demo and imported archives use this code.
+- `assets/js/views/` renders the pages and dialogs. `assets/js/poster.js` draws the PNG card.
+- `assets/css/style.css` lists the stylesheets in cascade order. Responsive rules live with each component. Print rules live in `print.css`.
+- `tools/build.js` bundles the JavaScript and CSS with esbuild and renders the public pages before JavaScript runs.
+
+Run `npm run format` to apply Prettier. `npm run check` checks formatting, runs ESLint and runs the tests.
 
 ## License
 
