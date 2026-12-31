@@ -1,6 +1,7 @@
 // Notify participating search engines only after Pages publishes the public key.
-import { root, indexKey, pages, searchFiles } from "./site.js";
 import { setTimeout as wait } from "node:timers/promises";
+import { isMain } from "./cli.js";
+import { root, indexKey, pages, searchFiles } from "./site.js";
 
 export default async function notify(request = fetch) {
   const name = indexKey + ".txt";
@@ -24,7 +25,7 @@ export default async function notify(request = fetch) {
   return response.status;
 }
 
-if (process.argv[1] === import.meta.filename) {
+if (isMain(import.meta)) {
   notify()
     .then((status) => {
       console.log("IndexNow received", pages.length, "URLs. HTTP", status);

@@ -4,9 +4,21 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { build, page } from "../tools/build.js";
+import { isMain } from "../tools/cli.js";
 import { root, indexKey, pages, searchFiles, pageInfo } from "../tools/site.js";
 import notify from "../tools/indexnow.js";
 import { createNavigation } from "../assets/js/navigation.js";
+
+test("CLI tools resolve symlinked entry points on Node versions without import.meta.main", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "recap-cli-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const tools = path.resolve(import.meta.dirname, "../tools");
+  const link = path.join(dir, "alias");
+  fs.symlinkSync(tools, link, "junction");
+  const meta = { filename: path.join(tools, "build.js") };
+  assert.equal(isMain(meta, path.join(link, "build.js")), true);
+  assert.equal(isMain(meta, path.join(link, "indexnow.js")), false);
+});
 
 test("both languages expose readable pages, reciprocal links and matching metadata before JavaScript", () => {
   const titles = new Set();

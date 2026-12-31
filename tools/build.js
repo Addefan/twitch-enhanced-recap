@@ -4,6 +4,7 @@ import path from "node:path";
 import { buildSync } from "esbuild";
 
 import { createView } from "../assets/js/render.js";
+import { isMain } from "./cli.js";
 import { languages, metadata, pageInfo, searchFiles } from "./site.js";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -139,6 +140,6 @@ export function build(dest, hosted = false) {
   for (const [name, content] of Object.entries(searchFiles())) write(name, content);
 }
 
-if (process.argv[1] === import.meta.filename) {
+if (isMain(import.meta)) {
   build(path.join(root, "dist"), process.argv.includes("--pages"));
 }
