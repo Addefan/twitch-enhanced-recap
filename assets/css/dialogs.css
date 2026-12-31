@@ -408,8 +408,11 @@ dd {
   gap: 12px;
   font-size: 18px;
   padding: 12px 0;
-  border-bottom: 1px solid #d6cff3;
   overflow-wrap: anywhere;
+}
+
+.emote-list > div:not(:last-child) {
+  border-bottom: 1px solid #d6cff3;
 }
 
 .emote-list b {
@@ -524,16 +527,34 @@ dd {
   .list-head,
   .channel-row {
     font-size: 12px;
-    grid-template-columns: 9% minmax(0, 1fr) 26% 22% 9%;
-    padding: 12px 2px;
+    grid-template-columns: 8% minmax(0, 1fr) 28% 22% 12%;
+    /* Mobile scrollbars overlay the last column even with a stable gutter. */
+    padding: 12px 12px 12px 8px;
   }
 
   .list-head {
     font-size: 11px;
   }
 
-  dialog[data-panel="all"] {
-    padding-inline: 10px;
+  /* Size the numeric columns to their widest value and leave the rest for names. */
+  @supports (grid-template-columns: subgrid) {
+    .channel-list {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr) repeat(3, max-content);
+      column-gap: clamp(8px, 8vw - 18px, 20px);
+    }
+
+    .list-head,
+    #rows,
+    .channel-row {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+    }
+
+    #rows > p {
+      grid-column: 1 / -1;
+    }
   }
 
   .tools label svg {

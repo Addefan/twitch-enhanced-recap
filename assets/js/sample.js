@@ -53,6 +53,8 @@ export function createRecapSample() {
     ["NotLikeThis", "58765"],
     ["Kreygasm", "41"],
     ["HeyGuys", "30259"],
+    ["4Head", "68856"],
+    ["ResidentSleeper", "245"],
   ];
   const data = {
     metadata: { Username: "justinfan12345" },

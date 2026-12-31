@@ -97,6 +97,6 @@ export function summarizeEmotes(messages, fallbackNames) {
     url: emoteUrl(id),
   }))
     .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
-    .slice(0, 8);
+    .slice(0, 10);
   return { emoteMessages, topEmotes };
 }
