@@ -1,0 +1,7 @@
+dist/
+assets/vendor/
+assets/fonts/
+*.md
+*.html
+*.xml
+package-lock.json

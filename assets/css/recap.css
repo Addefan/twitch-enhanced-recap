@@ -1,0 +1,400 @@
+.content {
+  max-width: 1220px;
+  width: 88%;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.paper {
+  background: var(--paper);
+  border-radius: var(--round);
+  text-align: center;
+  position: relative;
+  min-width: 0;
+  padding: clamp(19px, 1.7vw, 28px);
+}
+
+.label {
+  background: var(--accent);
+  border-radius: 100px;
+  font-size: clamp(16px, 1.37vw, 22px);
+  font-weight: 550;
+  padding: 0.42em 0.91em;
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  vertical-align: top;
+}
+
+.label .icon {
+  width: 1.06em;
+  height: 1.06em;
+}
+
+.blank {
+  padding: 60px 20px;
+}
+
+.blank .more {
+  display: flex;
+  margin: 14px auto 0;
+}
+
+/* Profile and date range */
+.profile {
+  position: relative;
+  color: white;
+  text-align: center;
+  padding: clamp(22px, 2vw, 36px) 0 clamp(9px, 1.25vw, 24px);
+}
+
+.profile h1 {
+  font-size: min(clamp(48px, 4.55vw, 75px), calc(73vw / var(--chars)));
+}
+
+.avatar {
+  width: clamp(112px, 10.1vw, 158px);
+  aspect-ratio: 1;
+  margin: auto;
+  position: relative;
+  font-size: 2.65rem;
+  letter-spacing: -0.04em;
+}
+
+.avatar .picture {
+  border: 3px solid #fff;
+}
+
+.big {
+  width: 35%;
+  right: -17%;
+  top: 4%;
+  rotate: 19deg;
+}
+
+.little {
+  width: 17%;
+  right: -19%;
+  top: 32%;
+}
+
+.period {
+  font-size: clamp(15px, 1.29vw, 20px);
+  padding: 6px 12px;
+  border-radius: 50px;
+  gap: 9px;
+  font-weight: 520;
+  letter-spacing: -0.018em;
+}
+
+.period:hover {
+  background: #5b004944;
+}
+
+.period svg {
+  width: 1em;
+}
+
+.profile small {
+  display: block;
+  margin: 4px 0;
+}
+
+.demo .avatar .picture {
+  background: #7424cf;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  container-type: inline-size;
+  gap: clamp(12px, 1.22vw, 22px);
+  padding: clamp(19px, 1.65vw, 27px) 8px clamp(21px, 1.95vw, 32px);
+}
+
+.metric strong {
+  margin: auto 0;
+  font-size: min(calc(7.7 * var(--unit)), calc(44 * var(--unit) / var(--length)));
+  letter-spacing: -0.047em;
+  font-weight: 555;
+  line-height: 1.02;
+  white-space: nowrap;
+}
+
+.metric strong.airtime {
+  font-size: min(30cqi, calc(96cqi / (var(--digits) * 0.59 + 1.65)));
+}
+
+.airtime span {
+  font-size: 0.56em;
+  letter-spacing: -0.045em;
+}
+
+/* Personal records */
+.records {
+  padding-block: 30px;
+}
+
+.keyboard,
+.live {
+  width: clamp(165px, 17vw, 270px);
+  left: -9%;
+  top: -65px;
+  rotate: -16deg;
+}
+
+@media (min-width: 761px) {
+  .keyboard {
+    --size: clamp(165px, 17vw, 264px);
+    width: var(--size);
+    top: calc(14px - 0.4 * var(--size));
+    left: -8%;
+  }
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  gap: 32px 18px;
+  margin: 37px 0 16px;
+}
+
+@media screen and (min-width: 761px) {
+  .facts:has(> div:nth-child(8)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media screen and (min-width: 1230px) {
+  .facts:has(> div:nth-child(8)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.facts strong {
+  display: block;
+  font-size: clamp(32px, 3vw, 48px);
+  font-weight: 620;
+  letter-spacing: -0.05em;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.facts span {
+  font-size: 17px;
+}
+
+.facts small {
+  color: #5d5270;
+  display: block;
+  text-wrap: balance;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.facts time {
+  white-space: nowrap;
+}
+
+/* Streamed categories */
+.ranklist {
+  max-width: 740px;
+  margin: 34px auto;
+  text-align: left;
+}
+
+.ranklist > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  font-size: 19px;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.ranklist > div div {
+  grid-column: 1/-1;
+  height: 9px;
+  border-radius: 10px;
+  background: var(--chart);
+  min-width: 4px;
+}
+
+.ranklist > div span {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1650px) {
+  .content {
+    max-width: 1310px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .content {
+    width: 93%;
+  }
+
+  .keyboard,
+  .live {
+    left: -6%;
+  }
+}
+
+@media (max-width: 950px) {
+  .profile {
+    padding-top: 28px;
+  }
+
+  .metric .label {
+    font-size: 14px;
+  }
+
+  .metric {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  .avatar {
+    width: 105px;
+  }
+
+  .profile {
+    padding: 26px 0 12px;
+  }
+
+  .profile h1 {
+    font-size: min(44px, calc(78vw / var(--chars)));
+  }
+
+  .period {
+    font-size: 14px;
+  }
+
+  .metrics {
+    gap: 8px;
+  }
+
+  .metric .label {
+    font-size: clamp(11px, 2.1vw, 15px);
+    padding: 0.5em 0.65em;
+    letter-spacing: -0.03em;
+  }
+
+  .metric .icon {
+    display: none;
+  }
+
+  .metric {
+    padding: 15px 3px;
+    gap: 12px;
+  }
+
+  .metric strong {
+    font-size: min(8.15vw, calc(45vw / var(--length)));
+  }
+
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px 10px;
+    margin-top: 26px;
+  }
+
+  .facts strong {
+    font-size: clamp(22px, 5vw, 32px);
+  }
+
+  .facts span {
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    text-wrap: balance;
+  }
+
+  .facts small {
+    font-size: 13px;
+  }
+
+  .keyboard,
+  .live {
+    width: 120px;
+    top: -35px;
+    left: -6%;
+  }
+}
+
+@media (max-width: 560px) {
+  .profile {
+    padding-top: 25px;
+  }
+
+  .profile h1 {
+    font-size: min(43px, calc(73vw / var(--chars)));
+  }
+
+  .avatar {
+    width: 96px;
+  }
+
+  .content {
+    width: 94%;
+  }
+
+  .metrics {
+    gap: 6px;
+  }
+
+  .metric {
+    border-radius: 13px;
+    gap: 11px;
+  }
+
+  .metric .label {
+    font-size: clamp(9px, 2.5vw, 13px);
+    padding: 0.48em 0.55em;
+  }
+
+  .label {
+    font-size: 16px;
+  }
+
+  .keyboard,
+  .live {
+    width: 26vw;
+    top: -19px;
+    left: -6%;
+  }
+
+  .facts {
+    gap: 24px 12px;
+  }
+
+  .facts strong {
+    letter-spacing: -0.04em;
+  }
+
+  .ranklist > div {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 425px) {
+  .metric .label {
+    padding: 0.45em;
+    font-size: 2.6vw;
+  }
+}

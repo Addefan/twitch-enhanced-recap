@@ -1,81 +1,144 @@
-// The portable build is self-contained. Pages shares scripts and media across languages.
-const fs=require('node:fs');
-const path=require('node:path');
-const vm=require('node:vm');
-const site=require('./site');
-const root=path.join(__dirname,'..');
-const read=file=>fs.readFileSync(path.join(root,file),'utf8');
-const uri=(file,type='image/png')=>'data:'+type+';base64,'+fs.readFileSync(path.join(root,file)).toString('base64');
-const script=src=>'<script>\n'+src.replace(/<\/script/gi,'<\\/script')+'\n</script>';
-const {GITHUB_REPOSITORY:repo='',GITHUB_SHA:sha=''}=process.env;
-const source=/^[\w-]+\/[\w.-]+$/.test(repo) && /^[a-f0-9]{40}$/.test(sha)
-  ? `https://github.com/${repo}/tree/${sha}` : 'https://github.com/Addefan/twitch-enhanced-recap';
-const window={RECAP_SOURCE:source};
-vm.runInNewContext(read('assets/js/render.js'),{window,URLSearchParams});
-const template=read('tools/page.html')
-  .replace('../assets/art/favicon-32.png',uri('assets/art/favicon-32.png'))
-  .replace('../assets/art/favicon-16.png',uri('assets/art/favicon-16.png'))
-  .replace('../assets/art/favicon-180.png',uri('assets/art/favicon-180.png'));
-const css=read('assets/fonts/font.css')+read('assets/css/style.css').replace(
-  /\.\.\/fonts\/([\w-]+.woff2)/g,(_,name)=>uri('assets/fonts/'+name,'font/woff2'));
-const license='\n<!-- Instrument Sans license\n'+read('assets/fonts/OFL.txt')+'\n-->';
-const art=['twitch','controller','dice','glasses','heart','crown','keyboard','live'];
-const scripts=['vendor/jszip.min','vendor/papaparse.min','js/parse','js/images','js/sample',
-  'js/render','js/poster','js/navigation','js/app'].map(file=>read('assets/'+file+'.js'));
+// The same four pages work as static HTML and as navigable views in the browser.
+import fs from "node:fs";
+import path from "node:path";
+import { buildSync } from "esbuild";
 
-// The same four public documents work as static entry points and in-app views.
-const pages=Object.fromEntries(site.languages.map(lang=>[lang,{
-  home:site.pageInfo(lang,false),guide:site.pageInfo(lang,true)
-}]));
+import { createView } from "../assets/js/render.js";
+import { languages, metadata, pageInfo, searchFiles } from "./site.js";
 
-function bundle(hosted) {
-  const props=hosted
-    ? `Object.fromEntries(${JSON.stringify(art)}.map(name=>[name,new URL(name+'.png',document.currentScript.src).href]))`
-    : JSON.stringify(Object.fromEntries(art.map(name=>[name,uri('assets/art/'+name+'.png')])));
-  const sources=[`window.ART=${props};\nwindow.RECAP_SOURCE=${JSON.stringify(source)};\nwindow.RECAP_PAGES=${JSON.stringify(pages)};`,...scripts];
-  return hosted?sources.join('\n;\n'):sources.map(script).join('\n');
+const root = path.resolve(import.meta.dirname, "..");
+const read = (file) => fs.readFileSync(path.join(root, file));
+const image = (file) => "data:image/png;base64," + read(file).toString("base64");
+const artwork = ["twitch", "controller", "dice", "glasses", "heart", "crown", "keyboard", "live"];
+const { GITHUB_REPOSITORY: repo = "", GITHUB_SHA: sha = "" } = process.env;
+const version = /^[a-f0-9]{40}$/.test(sha) ? "?v=" + sha.slice(0, 12) : "";
+const source =
+  version && /^[\w-]+\/[\w.-]+$/.test(repo)
+    ? `https://github.com/${repo}/tree/${sha}`
+    : "https://github.com/Addefan/twitch-enhanced-recap";
+
+const template = read("tools/page.html")
+  .toString()
+  .replace(/\.\.\/(assets\/art\/favicon-\d+\.png)/g, (_, file) => image(file));
+const fontLicense = read("assets/fonts/OFL.txt");
+const license = read("LICENSE").toString();
+const pages = Object.fromEntries(
+  languages.map((lang) => [lang, { home: pageInfo(lang, false), guide: pageInfo(lang, true) }]),
+);
+
+function compileAssets() {
+  const { outputFiles } = buildSync({
+    absWorkingDir: root,
+    entryPoints: { app: "assets/js/app.js", site: "assets/css/style.css" },
+    bundle: true,
+    outdir: "media",
+    write: false,
+    charset: "utf8",
+    target: "es2022",
+    loader: { ".woff2": "dataurl" },
+    minify: true,
+    legalComments: "inline",
+  });
+  return Object.fromEntries(outputFiles.map((file) => [path.basename(file.path), file.text]));
 }
 
-function page(lang,manual=false,hosted=false) {
-  const view=window.RecapView({lang,guide:manual,web:true,importArt:true});
-  const base=(manual?'../':'')+(lang==='en'?'../':'')+'media/';
-  const version=/^[a-f0-9]{40}$/.test(sha)?'?v='+sha.slice(0,12):'';
-  const picture=name=>hosted?base+name+'.png':uri('assets/art/'+name+'.png');
-  const styles=hosted?`<link rel="stylesheet" href="${base}site.css${version}">`:
-    '<style>'+css+read('tools/guide.css')+'</style>';
-  let html=template.replace('{{lang}}',lang)
-    .replace('<!-- metadata -->',()=>site.metadata(lang,manual))
-    .replace('<!-- styles -->',()=>styles);
-  if(hosted) html=html.replace("img-src data:","img-src 'self' data:")
-    .replace("script-src 'unsafe-inline';","script-src 'self';")
-    .replace("style-src 'unsafe-inline'","style-src 'self' 'unsafe-inline'");
-  const js=hosted?`<script src="${base}app.js${version}"></script>`:bundle(false);
-  html=html.replace('<!-- license -->',()=>read('LICENSE')).replace('<!-- scripts -->',()=>js);
-  const fallback=view.t('Чтобы открыть архив, включите JavaScript.','Enable JavaScript to open an archive.');
-  const landing=view.page().replace(/data-art="(\w+)"/g,(attr,name)=>
-    hosted || name==='twitch'?attr+' src="'+picture(name)+'"':attr)
-    .replace('<div class="filebox">','<noscript><p>'+fallback+'</p></noscript><div class="filebox">');
-  return html.replace('<!-- landing -->',()=>landing)+license;
+const assets = compileAssets();
+
+// A local file cannot load ES modules from disk. Both builds use the same bundled script.
+function browserScript(hosted) {
+  const art = hosted
+    ? `Object.fromEntries(${JSON.stringify(artwork)}.map(name =>
+        [name, new URL(name + ".png", document.currentScript.src).href]))`
+    : JSON.stringify(
+        Object.fromEntries(artwork.map((name) => [name, image(`assets/art/${name}.png`)])),
+      );
+  return [
+    `globalThis.ART = ${art};`,
+    `globalThis.RECAP_SOURCE = ${JSON.stringify(source)};`,
+    `globalThis.RECAP_PAGES = ${JSON.stringify(pages)};`,
+    assets["app.js"],
+  ].join("\n");
 }
 
-function build(dest,hosted=false) {
-  function write(name,data) {
-    const file=path.join(dest,name);
-    fs.mkdirSync(path.dirname(file),{recursive:true});
-    fs.writeFileSync(file,data);
-  }
-  if(hosted) {
-    write('media/site.css',css+read('tools/guide.css'));
-    write('media/app.js',bundle(true));
-    for(const name of art) write('media/'+name+'.png',fs.readFileSync(path.join(root,'assets/art',name+'.png')));
-  }
-  for(const lang of site.languages) {
-    const dir=lang==='en'?'en/':'';
-    write(dir+'index.html',page(lang,false,hosted));
-    write(dir+'guide/index.html',page(lang,true,hosted));
-    write('recap-'+lang+'.png',fs.readFileSync(path.join(root,'assets/social/recap-'+lang+'.png')));
-  }
-  for(const [name,content] of Object.entries(site.searchFiles())) write(name,content);
+function contentPolicy(hosted) {
+  const local = hosted ? "'self' " : "";
+  return [
+    "default-src 'none'",
+    hosted ? "script-src 'self'" : "script-src 'unsafe-inline'",
+    "font-src data:",
+    "style-src " + local + "'unsafe-inline'",
+    "img-src " + local + "data: blob: https://static-cdn.jtvnw.net",
+    "connect-src https://gql.twitch.tv",
+  ].join("; ");
 }
-if(require.main===module) build(path.join(root,'dist'),process.argv.includes('--pages'));
-module.exports={page,build};
+
+function pageAssets(base, hosted) {
+  if (hosted) {
+    return {
+      styles: `<link rel="stylesheet" href="${base}site.css${version}">`,
+      scripts: `<script src="${base}app.js${version}"></script>`,
+    };
+  }
+  const script = browserScript(false).replace(/<\/script/gi, "<\\/script");
+  return {
+    styles: `<style>${assets["site.css"]}</style>`,
+    scripts: `<script>\n${script}\n</script>`,
+  };
+}
+
+export function page(lang, guide = false, hosted = false) {
+  const view = createView({ lang, guide, web: true, importArt: true, source });
+  const base = (guide ? "../" : "") + (lang === "en" ? "../" : "") + "media/";
+  const { styles, scripts } = pageAssets(base, hosted);
+  const fallback = view.t(
+    "Чтобы открыть архив, включите JavaScript.",
+    "Enable JavaScript to open an archive.",
+  );
+  const landing = view
+    .page()
+    .replace(/data-art="(\w+)"/g, (attr, name) => {
+      if (!hosted && name !== "twitch") return attr;
+      const src = hosted ? base + name + ".png" : image(`assets/art/${name}.png`);
+      return `${attr} src="${src}"`;
+    })
+    .replace(
+      '<div class="filebox">',
+      `<noscript><p>${fallback}</p></noscript><div class="filebox">`,
+    );
+
+  // Replacement functions keep dollar signs in scripts and embedded assets literal.
+  const html = template
+    .replace("{{policy}}", contentPolicy(hosted))
+    .replace("{{lang}}", lang)
+    .replace("<!-- metadata -->", () => metadata(lang, guide))
+    .replace("<!-- styles -->", () => styles)
+    .replace("<!-- license -->", () => license)
+    .replace("<!-- scripts -->", () => scripts)
+    .replace("<!-- landing -->", () => landing);
+  return `${html}\n<!-- Instrument Sans license\n${fontLicense}\n-->\n`;
+}
+
+export function build(dest, hosted = false) {
+  function write(name, data) {
+    const file = path.join(dest, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, data);
+  }
+
+  if (hosted) {
+    write("media/site.css", assets["site.css"]);
+    write("media/app.js", browserScript(true));
+    for (const name of artwork) write(`media/${name}.png`, read(`assets/art/${name}.png`));
+  }
+  for (const lang of languages) {
+    const dir = lang === "en" ? "en/" : "";
+    write(dir + "index.html", page(lang, false, hosted));
+    write(dir + "guide/index.html", page(lang, true, hosted));
+    write(`recap-${lang}.png`, read(`assets/social/recap-${lang}.png`));
+  }
+  for (const [name, content] of Object.entries(searchFiles())) write(name, content);
+}
+
+if (process.argv[1] === import.meta.filename) {
+  build(path.join(root, "dist"), process.argv.includes("--pages"));
+}

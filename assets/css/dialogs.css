@@ -1,0 +1,573 @@
+/* Keep the content in place while the gradient and backdrop fill the viewport. */
+body:has(dialog[open], #loading:not([hidden])) {
+  overflow: hidden;
+  --scroll-gap: var(--scrollbar-width, 0px);
+}
+
+dialog {
+  width: min(500px, 94%);
+  padding: 26px 28px 30px;
+  border-radius: 22px;
+  border: none;
+  background: var(--paper);
+  color: var(--ink);
+  max-height: 90svh;
+  scrollbar-color: #a17ee0 transparent;
+}
+
+dialog[open] {
+  animation: open 0.18s ease-out;
+}
+
+dialog::backdrop {
+  background: #20023bb3;
+  backdrop-filter: blur(6px);
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.dialog-header {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.dialog-header h2 {
+  font-size: 27px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+
+.dismiss {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #dfdbf9;
+  flex: none;
+}
+
+.dismiss:hover {
+  background: #c9b9ff;
+}
+
+dialog :is(p, li) {
+  margin: 12px 0;
+  line-height: 1.47;
+}
+
+dialog code {
+  font:
+    600 0.88em ui-monospace,
+    Consolas,
+    monospace;
+  letter-spacing: 0;
+  border-radius: 0.28em;
+  padding: 0.1em 0.3em;
+  background: #dedafa;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+dialog ol {
+  padding-left: 22px;
+}
+
+dialog ol li::marker {
+  color: var(--action);
+  font-weight: 620;
+}
+
+dialog .primary {
+  display: flex;
+  margin: 22px auto 0;
+  min-width: 146px;
+}
+
+dialog ol + .entry-actions {
+  margin-top: 22px;
+}
+
+dialog .entry-actions .primary {
+  margin: 0;
+}
+
+dialog .filebox {
+  background: white;
+}
+
+dialog .guide {
+  display: flex;
+  color: var(--action);
+  margin-inline: auto;
+}
+
+dialog strong,
+b {
+  font-weight: 665;
+}
+
+/* Archive and date settings */
+dialog form > label,
+.date-row label {
+  display: block;
+  font-weight: 600;
+}
+
+input,
+select {
+  min-width: 0;
+  border: 1px solid #d5d0ed;
+  background: white;
+  padding: 11px 12px;
+  border-radius: 10px;
+  font-weight: 500;
+  max-width: 100%;
+}
+
+select,
+form input[type="date"] {
+  width: 100%;
+  margin-top: 8px;
+}
+
+select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 40px;
+  background: white
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23332151' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    right 14px center/15px no-repeat;
+}
+
+@media (forced-colors: active) {
+  select {
+    appearance: auto;
+    background-image: none;
+    padding-right: 12px;
+  }
+}
+
+input:disabled {
+  background: #e8e5f6;
+  opacity: 1;
+  color: #594d66;
+}
+
+.date-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 17px 0 8px;
+}
+
+form small {
+  display: block;
+  color: #54486b;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+form .check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 530;
+  cursor: pointer;
+  margin: 20px 0 9px;
+}
+
+input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--action);
+  cursor: pointer;
+  flex: none;
+  margin: 0;
+}
+
+#invalid {
+  color: #b00046;
+}
+
+.opt-in {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px 0 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.opt-in small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 450;
+}
+
+.opt-in input {
+  margin-top: 2px;
+}
+
+dialog[data-panel="license"] {
+  width: min(720px, 94%);
+}
+
+dialog[data-panel="license"] a {
+  color: var(--action);
+}
+
+dialog[data-panel="license"] pre {
+  margin: 18px 0 0;
+  padding: 14px;
+  max-height: 47svh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: white;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* All channels */
+dialog[data-panel="all"] {
+  width: min(765px, 96%);
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  align-items: center;
+}
+
+.tools label {
+  position: relative;
+}
+
+.tools label svg {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 14px;
+  color: #5d5381;
+}
+
+.tools input {
+  padding-left: 41px;
+  width: 100%;
+}
+
+.tools select {
+  margin: 0;
+}
+
+.channel-list {
+  margin-top: 12px;
+  max-height: calc(54svh + 44px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scroll-padding-top: 46px;
+}
+
+.channel-row,
+.list-head {
+  display: grid;
+  grid-template-columns: 7% minmax(0, 1fr) 24% 21% 10%;
+  width: 100%;
+  text-align: right;
+  padding: 14px 9px;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+
+.channel-row {
+  position: relative;
+  line-height: 1.2;
+}
+
+.channel-row:hover,
+.channel-row:focus-within {
+  background: #e1dcff;
+}
+
+.channel-row + .channel-row {
+  border-top: 1px solid #dedaf1;
+}
+
+.list-head {
+  color: #665480;
+  font-size: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--paper);
+}
+
+.messages-short {
+  display: none;
+}
+
+:is(.channel-row, .list-head) > :nth-child(-n + 2) {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.channel-row a:focus-visible {
+  outline-offset: -1px;
+}
+
+/* Channel details */
+.detail {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  letter-spacing: -0.03em;
+}
+
+.detail .channels {
+  width: 96px;
+  flex: none;
+  font-size: 25px;
+}
+
+.top-game {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.top-game .games {
+  width: 72px;
+  flex: none;
+  border-radius: 9px;
+  font-size: 10px;
+}
+
+.game-info {
+  display: grid;
+  gap: 4px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.game-info small {
+  color: #665581;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+}
+
+.game-info b {
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.game-info > span {
+  font-size: 15px;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 14px;
+  margin: 25px 0 12px;
+}
+
+dt {
+  color: #665581;
+  font-size: 14px;
+}
+
+dd {
+  font-size: 23px;
+  font-weight: 620;
+  margin: 3px 0;
+}
+
+.emote-list > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 18px;
+  padding: 12px 0;
+  border-bottom: 1px solid #d6cff3;
+  overflow-wrap: anywhere;
+}
+
+.emote-list b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.emote-list .picture {
+  width: 45px;
+  flex: none;
+}
+
+/* Image export and print preview */
+#preview {
+  text-align: center;
+}
+
+#preview img {
+  border-radius: 12px;
+  display: block;
+  margin: auto;
+  width: auto;
+  height: auto;
+  max-height: 57svh;
+  max-width: 100%;
+}
+
+.save-actions {
+  display: flex;
+  align-items: center;
+  margin-top: 20px;
+  justify-content: center;
+  gap: 12px;
+}
+
+.save-actions .primary,
+.save-actions .more {
+  flex: 0 1 115px;
+  min-width: 0;
+  margin: 0;
+  padding: 13px 12px;
+  font-size: 16px;
+  line-height: 1.2;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  text-decoration: none;
+}
+
+.save-actions .more .icon {
+  width: 1.2em;
+}
+
+#download[aria-disabled] {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+@media (max-width: 560px) {
+  dialog {
+    padding: 20px 16px;
+  }
+
+  .dialog-header h2 {
+    font-size: 23px;
+  }
+
+  .detail {
+    gap: 12px;
+  }
+
+  .detail .channels {
+    width: clamp(54px, 18vw, 82px);
+  }
+
+  .top-game {
+    gap: 8px;
+  }
+
+  .top-game .games {
+    width: clamp(45px, 14vw, 62px);
+  }
+
+  .game-info small,
+  .game-info > span {
+    font-size: 13px;
+  }
+
+  .game-info b {
+    font-size: 18px;
+  }
+
+  .date-row {
+    gap: 6px;
+  }
+
+  .date-row input {
+    padding-inline: 3px;
+    font-size: 14px;
+  }
+
+  .tools {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .tools input,
+  .tools select {
+    padding-block: 9px;
+  }
+
+  .list-head,
+  .channel-row {
+    font-size: 12px;
+    grid-template-columns: 9% minmax(0, 1fr) 26% 22% 9%;
+    padding: 12px 2px;
+  }
+
+  .list-head {
+    font-size: 11px;
+  }
+
+  dialog[data-panel="all"] {
+    padding-inline: 10px;
+  }
+
+  .tools label svg {
+    top: 11px;
+    transform: none;
+  }
+
+  dd {
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 425px) {
+  .messages-long {
+    display: none;
+  }
+
+  .messages-short {
+    display: inline;
+  }
+
+  .list-head,
+  .channel-row {
+    font-size: 11px;
+  }
+
+  .save-actions {
+    gap: 4px;
+  }
+}
+
+@media (max-width: 355px) {
+  .list-head,
+  .channel-row {
+    font-size: 10px;
+  }
+}

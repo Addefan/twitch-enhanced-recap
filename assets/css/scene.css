@@ -1,0 +1,347 @@
+.scene {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  min-height: 100svh;
+  padding-right: var(--scroll-gap, 0px);
+  background: var(--field);
+}
+
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -3;
+  height: clamp(1100px, 105vw, 1600px);
+  background: var(--wash);
+  /* Fade the oversized radial gradients into the page before this layer ends. */
+  -webkit-mask-image: linear-gradient(#000 75%, transparent 100%);
+  mask-image: linear-gradient(#000 75%, transparent 100%);
+}
+
+/* A classic scrollbar exposes the root color. Blend into it beneath the artwork,
+   keeping the same width when a dialog temporarily hides the scrollbar. */
+@media screen {
+  .scene::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: -2;
+    pointer-events: none;
+    width: min(16vw, (100vw - 100% + var(--scroll-gap, 0px)) * 24);
+    background: var(--edge);
+    -webkit-mask-image: linear-gradient(to left, #000, #000e 20%, #0002 80%, transparent);
+    mask-image: linear-gradient(to left, #000, #000e 20%, #0002 80%, transparent);
+  }
+}
+
+.welcome {
+  background: var(--welcome);
+}
+
+.welcome::before {
+  display: none;
+}
+
+/* Artwork and sparkles */
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: var(--scroll-gap, 0px);
+  max-width: 1700px;
+  margin-inline: auto;
+  height: clamp(330px, 28vw, 440px);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.prop,
+.shine {
+  position: absolute;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+
+.dice {
+  width: clamp(334px, 34vw, 540px);
+  left: -9%;
+  top: 20%;
+  rotate: 9deg;
+  animation: drift 9s ease-in-out infinite;
+}
+
+.controller {
+  width: clamp(415px, 41vw, 670px);
+  right: -10%;
+  top: 1%;
+  scale: -1 1;
+  rotate: -12deg;
+  animation: drift 10s -4s ease-in-out infinite;
+}
+
+@keyframes drift {
+  50% {
+    transform: translateY(-9px) rotate(3deg);
+  }
+}
+
+.shine {
+  filter: drop-shadow(0 0 4px #f4e3ff) drop-shadow(0 0 9px #8acbff);
+  width: 3.3%;
+  rotate: 12deg;
+  animation: twinkle 4s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  50% {
+    scale: 0.82;
+    opacity: 0.86;
+  }
+}
+
+/* Each of the eight backdrop sparkles has its own position. */
+.a {
+  top: 26%;
+  left: 25%;
+  width: 4.7%;
+}
+
+.b {
+  top: 40%;
+  left: 23.6%;
+  width: 1.65%;
+}
+
+.c {
+  top: 69%;
+  left: 31%;
+  width: 1.85%;
+  rotate: 30deg;
+}
+
+.d {
+  top: 27%;
+  right: 31%;
+  width: 1.55%;
+}
+
+.e {
+  top: 66%;
+  right: 24.3%;
+  width: 5.7%;
+  rotate: -12deg;
+}
+
+.f {
+  top: 81%;
+  right: 22.3%;
+  width: 2.35%;
+}
+
+.g {
+  top: 64%;
+  right: 30%;
+  width: 1.85%;
+  rotate: 18deg;
+}
+
+.h {
+  top: 24%;
+  right: 7%;
+  width: 2.1%;
+}
+
+.b,
+.d,
+.f,
+.big {
+  animation-delay: -2s;
+}
+
+.welcome .stage {
+  top: 17vh;
+}
+
+.welcome .dice {
+  top: 22%;
+  left: -12%;
+}
+
+.welcome .controller {
+  right: -14%;
+}
+
+@media (max-width: 1100px) {
+  .welcome .stage {
+    top: 24vh;
+  }
+
+  .welcome .dice {
+    left: -17%;
+  }
+
+  .welcome .controller {
+    right: -20%;
+  }
+}
+
+@media (max-width: 950px) {
+  .controller {
+    right: -14%;
+  }
+
+  .dice {
+    left: -12%;
+  }
+
+  .e {
+    right: 23%;
+  }
+
+  .welcome .stage {
+    top: 31vh;
+  }
+
+  .welcome .dice {
+    left: -23%;
+  }
+
+  .welcome .controller {
+    right: -27%;
+  }
+
+  .welcome .a,
+  .welcome .b,
+  .welcome .g,
+  .welcome .c,
+  .welcome .d,
+  .welcome .e,
+  .welcome .f {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .stage {
+    top: 68px;
+    height: 278px;
+  }
+
+  .dice {
+    width: 275px;
+    left: -18%;
+    top: 10%;
+  }
+
+  .controller {
+    width: 321px;
+    right: -24%;
+    top: -1%;
+    rotate: 0deg;
+  }
+
+  .a {
+    top: 20%;
+    left: 25%;
+  }
+
+  .b {
+    left: 22%;
+    top: 28%;
+  }
+
+  .c,
+  .d,
+  .g,
+  .h {
+    display: none;
+  }
+
+  .e {
+    top: 56%;
+    right: 17%;
+    width: 7.8%;
+  }
+
+  .f {
+    top: 69%;
+    right: 14%;
+    width: 3.7%;
+  }
+
+  .welcome .stage {
+    top: 40vh;
+  }
+}
+
+@media (max-width: 560px) {
+  .scene::before {
+    height: 1200px;
+    background:
+      radial-gradient(ellipse 104% 39% at 50% 38%, var(--wash-mobile)),
+      linear-gradient(var(--wash-mobile-base), transparent);
+  }
+
+  .stage {
+    top: 94px;
+  }
+
+  .dice {
+    width: 54vw;
+    left: -23vw;
+    top: 15%;
+  }
+
+  .controller {
+    width: 68vw;
+    right: -31vw;
+    top: 4%;
+  }
+
+  .e {
+    top: 51%;
+    right: 13%;
+  }
+
+  .f {
+    top: 60%;
+    right: 10%;
+  }
+
+  .welcome .stage {
+    top: 6vh;
+  }
+
+  .welcome .dice {
+    width: 44vw;
+    left: 8vw;
+    top: 12%;
+    rotate: -18deg;
+  }
+
+  .welcome .controller {
+    width: 53vw;
+    right: 3vw;
+    top: 7%;
+  }
+
+  .scene:not(.welcome) .dice {
+    left: -26vw;
+    top: 11%;
+  }
+
+  .scene:not(.welcome) .controller {
+    right: -35vw;
+    top: 2%;
+  }
+
+  .scene:not(.welcome) .a {
+    top: 14%;
+  }
+
+  .scene:not(.welcome) .b {
+    top: 21%;
+  }
+}

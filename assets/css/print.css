@@ -1,0 +1,244 @@
+@media print {
+  @page {
+    size: A4;
+    margin: 8mm;
+  }
+
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    animation: none !important;
+  }
+
+  /* Printed sheets have no upper oval, so keep the green in the page background. */
+  :root:not([data-theme="pink"]) {
+    --field-colors: #00159d, #006349 34%, #005459 71%, #00159d;
+  }
+
+  html {
+    background: var(--edge) !important;
+  }
+
+  body {
+    position: relative;
+    background: transparent !important;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: var(--field);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .scene {
+    position: relative;
+    z-index: 1;
+    background: transparent !important;
+  }
+
+  .scene::before,
+  .scene::after {
+    display: none;
+  }
+
+  :root {
+    --gap: 10px;
+  }
+
+  .demo-hint {
+    display: none;
+  }
+
+  header .actions,
+  nav.tabs,
+  footer,
+  dialog,
+  .more,
+  .period .icon,
+  .glasses,
+  .keyboard,
+  .live,
+  .streamer::after {
+    display: none !important;
+  }
+
+  .content {
+    width: 96%;
+  }
+
+  header {
+    padding-top: 10px;
+  }
+
+  header .brand span {
+    background: none;
+    padding: 0;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 610;
+  }
+
+  .brand small {
+    display: block;
+    margin-top: 2px;
+    color: #f5dafa;
+    font-size: 13px;
+    font-weight: 520;
+    letter-spacing: -0.025em;
+  }
+
+  .stage {
+    top: 0;
+    height: 200px;
+  }
+
+  .profile {
+    padding: 5px;
+  }
+
+  .avatar {
+    width: 70px;
+  }
+
+  .paper {
+    break-inside: avoid;
+    padding: 12px;
+  }
+
+  .metric strong {
+    font-size: 48px;
+  }
+
+  .label {
+    font-size: 14px !important;
+  }
+
+  .metric {
+    gap: 6px;
+  }
+
+  .top {
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+    padding: 0;
+    max-width: 100%;
+  }
+
+  .streamer,
+  .info {
+    flex-direction: column !important;
+    gap: 5px;
+    align-items: center;
+    text-align: center;
+  }
+
+  .info strong {
+    font-size: 15px;
+  }
+
+  .amount {
+    font-size: 10px;
+  }
+
+  /* Preserve compact card typography on sheets with a tablet-sized printable area. */
+  @media (min-width: 761px) and (max-width: 950px) {
+    .info strong {
+      font-size: 17px;
+    }
+    .amount {
+      font-size: 12px;
+    }
+  }
+
+  .streamer + .streamer {
+    border: 0;
+  }
+
+  .face {
+    width: 65px;
+  }
+
+  .categories {
+    width: 74%;
+    flex: 4;
+  }
+
+  .favorite-emote {
+    width: 24%;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .covers {
+    flex-direction: row;
+    margin-top: 16px;
+  }
+
+  .covers > a {
+    width: 18%;
+    font-size: 10px;
+    display: block;
+    text-align: center;
+  }
+
+  .emotes {
+    width: 80px;
+  }
+
+  .rhythm {
+    break-before: page;
+  }
+
+  .clock-layout {
+    margin-top: 12px;
+  }
+
+  .heatmap {
+    grid-template-rows: 14px repeat(7, 13px);
+    font-size: 10px;
+    gap: 2px;
+  }
+
+  .heatmap button {
+    border-radius: 2px;
+  }
+
+  .clock-base {
+    margin-top: 8px;
+  }
+
+  .scale {
+    display: none;
+  }
+
+  .prime-time strong {
+    font-size: 25px;
+  }
+
+  .prime-time,
+  .prime-time small,
+  .slot-details strong,
+  .slot-details small {
+    font-size: 12px;
+  }
+
+  .facts {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 13px;
+    margin: 14px 0 4px;
+  }
+
+  .facts strong {
+    font-size: 25px;
+  }
+
+  .facts span,
+  .facts small {
+    font-size: 13px;
+    min-height: auto;
+    display: block;
+  }
+}
