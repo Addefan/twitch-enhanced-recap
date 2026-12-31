@@ -9,7 +9,7 @@ function success(data) {
 test("artwork requests are deduplicated and limited to logins and category names", async () => {
   const queries = [];
   const cover = "https://static-cdn.jtvnw.net/cover.png";
-  const load = createArtworkLoader(async (url, options) => {
+  const { load } = createArtworkLoader(async (url, options) => {
     assert.equal(url, "https://gql.twitch.tv/gql");
     queries.push(JSON.parse(options.body).query);
     return success({
@@ -32,7 +32,7 @@ test("artwork requests are deduplicated and limited to logins and category names
 
 test("a failed artwork batch does not prevent subsequent images from loading", async () => {
   let calls = 0;
-  const load = createArtworkLoader(async () => {
+  const { load } = createArtworkLoader(async () => {
     calls++;
     if (calls === 1) throw new Error("Offline");
     return success({ u12: { displayName: "Last" } });
@@ -42,4 +42,26 @@ test("a failed artwork batch does not prevent subsequent images from loading", a
   assert.equal(calls, 2);
   assert.deepEqual(Object.keys(results), ["channel12"]);
   assert.equal(results.channel12.displayName, "Last");
+});
+
+test("cancelling artwork stops concurrent requests, later batches and late results", async () => {
+  const signals = [];
+  const response = Promise.withResolvers();
+  const loader = createArtworkLoader((url, { signal }) => {
+    signals.push(signal);
+    return response.promise;
+  });
+  const channels = Array.from({ length: 13 }, (_, index) => ({ key: "channel" + index }));
+  const initial = loader.load(channels, []);
+  const detail = loader.load([], [{ key: "music" }]);
+  loader.cancel();
+  assert.equal(signals.length, 2);
+  assert.ok(signals.every((signal) => signal.aborted));
+
+  // A response may have already arrived when the user turned off artwork.
+  response.resolve(success({ u0: { displayName: "Too late" } }));
+  assert.equal(await initial, undefined);
+  assert.equal(await detail, undefined);
+  assert.equal(await loader.load([], [], "another"), undefined);
+  assert.equal(signals.length, 2);
 });

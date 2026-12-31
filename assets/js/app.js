@@ -19,7 +19,7 @@ const session = createSession({
 
 let view;
 let revision = 0;
-let requestArtwork;
+let artwork;
 const current = () => ({ state: session.state, view, revision });
 const dialogs = createDialogs({ modal, current, loadArt, applySettings });
 const charts = bindCharts(app, current);
@@ -57,23 +57,27 @@ function render(focus) {
 async function loadArt(channels, games, initial = false) {
   const { state } = session;
   if (!state.online) return;
-  const store = state.images;
+  const loader = artwork;
+  if (initial) state.artPending = true;
   const user = initial && !state.demo ? state.recap.username : "";
-  const images = await requestArtwork(channels, games, user);
+  const images = await loader.load(channels, games, user);
+  if (loader !== artwork) return;
+  if (initial) state.artPending = false;
   if (!images) return;
-  Object.assign(store.channels, images.channels);
-  Object.assign(store.games, images.games);
-  if (store !== session.state.images) return;
+  Object.assign(state.images.channels, images.channels);
+  Object.assign(state.images.games, images.games);
   if (initial) render();
   dialogs.refreshDetail(images);
 }
 
 function showPage(refresh) {
   revision++;
-  requestArtwork = createArtworkLoader();
+  artwork?.cancel();
+  artwork = createArtworkLoader();
   render();
-  const { online, recap } = session.state;
-  if (!refresh || !online) return;
+  // Back can restore a recap whose initial requests were cancelled on navigation.
+  const { online, recap, artPending } = session.state;
+  if (!online || (!refresh && !artPending)) return;
   const streamed = recap.broadcaster?.categories.slice(0, 10) ?? [];
   loadArt(recap.topStreamers, [...recap.topCategories, ...streamed], true);
 }

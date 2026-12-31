@@ -14,8 +14,9 @@ function field({ alias, name, type }) {
   return `${alias}: game(name: ${value}) { name displayName slug boxArtURL(width: 285, height: 380) }`;
 }
 
-async function requestBatch(items, send) {
+async function requestBatch(items, send, active) {
   const controller = new AbortController();
+  active.add(controller);
   const timer = setTimeout(() => controller.abort(), 9000);
   try {
     const query = `query RecapArtwork {\n${items.map(field).join("\n")}\n}`;
@@ -33,6 +34,7 @@ async function requestBatch(items, send) {
     // Network failures are local to this batch. The recap keeps its placeholders.
   } finally {
     clearTimeout(timer);
+    active.delete(controller);
   }
 }
 
@@ -55,8 +57,16 @@ function addImage(images, { type, key, name }, node) {
 // Deduplicate requests only within the current recap. Nothing is written to storage.
 export function createArtworkLoader(send = globalThis.fetch) {
   const requested = new Set();
+  const active = new Set();
+  let cancelled = false;
 
-  return async function load(channels, games, user = "") {
+  function cancel() {
+    cancelled = true;
+    for (const controller of active) controller.abort();
+  }
+
+  async function load(channels, games, user = "") {
+    if (cancelled) return;
     const pending = [];
     function queue(type, rawKey, display) {
       const key = rawKey?.trim().toLowerCase();
@@ -73,12 +83,16 @@ export function createArtworkLoader(send = globalThis.fetch) {
     const images = { channels: Object.create(null), games: Object.create(null) };
     for (let index = 0; index < pending.length; index += batchSize) {
       const batch = pending.slice(index, index + batchSize);
-      const data = await requestBatch(batch, send);
+      const data = await requestBatch(batch, send, active);
+      // An aborted request must not start another batch or publish partial results.
+      if (cancelled) return;
       for (const item of batch) {
         const node = data?.[item.alias];
         if (node) addImage(images, item, node);
       }
     }
     return images;
-  };
+  }
+
+  return { load, cancel };
 }
