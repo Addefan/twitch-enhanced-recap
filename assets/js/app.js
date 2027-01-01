@@ -27,7 +27,7 @@ let artwork;
 const current = () => ({ state: session.state, view, revision });
 const dialogs = createDialogs({ modal, current, loadArt, applySettings });
 const charts = bindCharts(app, current);
-const browse = bindImport({ current, dialogs, openArchive, analytics });
+const browse = bindImport({ app, current, dialogs, openArchive, analytics, focusHeading });
 
 function render(focus) {
   const { state } = session;
@@ -89,7 +89,7 @@ function showPage(refresh) {
 function openArchive(raw, online) {
   const previous = session.state;
   session.openArchive(raw, online);
-  nav.write(session.state.page, previous.lang, view.homeUrl(), !!previous.recap);
+  nav.write(session.state.page, previous.lang, view.homeUrl(false, online), !!previous.recap);
   showPage(true);
 }
 
@@ -106,15 +106,19 @@ function visit(page, lang) {
   if (session.state.demo) analytics?.goal("demo_open");
 }
 
+function focusHeading() {
+  const heading = app.querySelector("h1");
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
 function navigate(link) {
   const { state } = session;
   const { page } = link.dataset;
   if (page !== state.page) {
     nav.write(page, state.lang, link.href);
     visit(page, state.lang);
-    const heading = app.querySelector("h1");
-    heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
+    focusHeading();
   }
   window.scrollTo(0, 0);
 }

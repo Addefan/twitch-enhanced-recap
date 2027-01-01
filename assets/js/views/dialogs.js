@@ -101,6 +101,12 @@ export function createDialogViews(state, format, media, summary, layout) {
           <pre lang="en" tabindex="0" aria-label="GNU Affero General Public License"></pre>`,
         );
       }
+      case "confirm-import":
+        return frame(
+          t("Открыть архив Twitch", "Open your Twitch export"),
+          layout.imageOption("confirm-art") +
+            `<button class="primary" id="confirm-import">${uploader}</button>`,
+        );
       case "import":
         return frame(
           t("Открыть архив Twitch", "Open your Twitch export"),
