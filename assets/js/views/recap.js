@@ -43,9 +43,8 @@ export function profile(state, { t }, { channelLink, visual }, summary) {
 export function channels({ recap, demo }, format, media, { favorites, topChannels: top }) {
   const { t, num, duration, chats } = format;
   const { detailButton, channel, channelLink, visual } = media;
-  const { topStreamers, allChannels, available } = recap;
+  const { allChannels, available } = recap;
   if (!top.length) return "";
-  const title = topStreamers.length ? favorites : t("Любимые чаты", "Top chats");
   const hint = t(
     "Нажмите на аватарку, чтобы посмотреть статистику канала.",
     "Select an avatar to see channel stats.",
@@ -65,7 +64,7 @@ export function channels({ recap, demo }, format, media, { favorites, topChannel
 
   return `<section class="paper favorites">
     ${prop("glasses")}
-    ${label(title)}
+    ${label(favorites)}
     ${demo ? `<p class="demo-hint">${hint}</p>` : ""}
     <div class="top" style="--count:${top.length}">${cards.join("")}</div>
     <button class="more" data-act="all">

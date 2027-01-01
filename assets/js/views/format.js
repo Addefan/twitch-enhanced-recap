@@ -111,7 +111,10 @@ export function createSummary({ recap, tab }, { t, day, num, duration }) {
     labels,
     values: totals(),
     topChannels: favoriteChannels(recap),
-    favorites: t("Любимые стримеры", "Top streamers"),
+    favorites: recap?.topStreamers.length
+      ? t("Любимые стримеры", "Top streamers")
+      : t("Любимые чаты", "Top chats"),
+    emptyPeriod: t("За этот период нет активности.", "No activity in this period."),
     catLabel: t("Любимые категории", "Top categories"),
     emoteLabel: t("Любимый смайлик", "Top emote"),
   };

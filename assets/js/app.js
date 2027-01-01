@@ -68,10 +68,11 @@ async function loadArt(channels, games, initial = false) {
   if (loader !== artwork) return;
   if (initial) state.artPending = false;
   if (!images) return;
+  if (!Object.keys(images.channels).length && !Object.keys(images.games).length) return;
   Object.assign(state.images.channels, images.channels);
   Object.assign(state.images.games, images.games);
-  if (initial) render();
-  dialogs.refreshDetail(images);
+  view.refreshArtwork(app, images);
+  dialogs.refreshArtwork(images);
 }
 
 function showPage(refresh) {
@@ -83,7 +84,7 @@ function showPage(refresh) {
   const { online, recap, artPending } = session.state;
   if (!online || (!refresh && !artPending)) return;
   const streamed = recap.broadcaster?.categories.slice(0, 10) ?? [];
-  loadArt(recap.topStreamers, [...recap.topCategories, ...streamed], true);
+  loadArt(view.topChannels, [...recap.topCategories, ...streamed], true);
 }
 
 function openArchive(raw, online) {
