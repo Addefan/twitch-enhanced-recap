@@ -58,9 +58,11 @@ export async function parseZip(buffer, deps, onProgress) {
 
   const zip = await JSZip.loadAsync(buffer);
   const entries = Object.values(zip.files).filter((entry) => !entry.dir);
+  const findFile = (name) =>
+    entries.find((entry) => entry.name.split(/[\\/]/).pop().toLowerCase() === name);
   const files = {};
   for (const name of Object.keys(columns)) {
-    files[name] = entries.find((entry) => entry.name.toLowerCase().endsWith(`${name}.csv`));
+    files[name] = findFile(`${name}.csv`);
   }
   if (!files.minute_watched && !files.chat_messages && !files.minute_broadcast) {
     throw new Error(
@@ -77,9 +79,8 @@ export async function parseZip(buffer, deps, onProgress) {
     return parseCsv(text, name, Papa);
   }
 
-  const metadataFile = entries.find((entry) => /(^|\/)metadata\.json$/i.test(entry.name));
   const result = {
-    metadata: await readMetadata(metadataFile),
+    metadata: await readMetadata(findFile("metadata.json")),
     minuteWatched: await read("minute_watched", "Reading watch time…", 12, 24),
     chatMessages: await read("chat_messages", "Counting chat messages…", 34, 58),
     pageview: await read("pageview", "Reading browsing history…", 64, 72),

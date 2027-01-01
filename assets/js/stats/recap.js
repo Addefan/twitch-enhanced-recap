@@ -27,6 +27,8 @@ export function computeRecap(data, options) {
   const activity = summarizeActivity(start, windowDays, watchRows, messages, pageviews);
   const { daysVisited } = activity;
   const metadata = data.metadata || {};
+  const watch = !data.files || Boolean(data.files.minute_watched);
+  const chat = !data.files || Boolean(data.files.chat_messages);
 
   return {
     username: String(metadata.Username || ""),
@@ -34,10 +36,7 @@ export function computeRecap(data, options) {
     exportStart: metadata.StartTime || "",
     exportEnd: metadata.EndTime || "",
     dataCategories: metadata.DataCategories || [],
-    available: {
-      watch: !data.files || Boolean(data.files.minute_watched),
-      chat: !data.files || Boolean(data.files.chat_messages),
-    },
+    available: { watch, chat, viewer: watch || chat },
     window: { start, end, days: windowDays, mode: mode || "custom" },
     dataRange: detectRange(data),
     isPreview: mode === "preview",

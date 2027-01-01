@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createView } from "../assets/js/render.js";
 import { createSession } from "../assets/js/session.js";
 import { adjacentSlot } from "../assets/js/ui/charts.js";
 
@@ -65,6 +66,35 @@ test("a broadcast-only archive opens in the streamer tab", () => {
   );
   assert.equal(session.state.tab, "streamer");
   assert.equal(session.state.recap.broadcaster.minutes, 18);
+});
+
+test("page views cannot hide the streamer tab when the viewer files are missing", () => {
+  const session = freshSession();
+  session.visit("home", "en");
+  session.openArchive(
+    {
+      files: {
+        minute_watched: false,
+        chat_messages: false,
+        minute_broadcast: true,
+        pageview: true,
+      },
+      pageview: [{ time: "2026-01-03 14:02:00" }],
+      minuteBroadcast: [{ time: "2026-01-03 14:01:00", minutes_broadcast: 10 }],
+    },
+    false,
+  );
+  const { state } = session;
+  assert.equal(state.recap.broadcaster.minutes, 10);
+  assert.equal(state.recap.daysVisited, 1);
+  assert.equal(state.tab, "streamer");
+  const page = createView(state).page();
+  assert.match(page, /Streamed categories/);
+  assert.doesNotMatch(page, /data-act="viewer"/);
+  session.applySettings({ start: "2026-01-04", end: "2026-01-04" }, false);
+  assert.equal(state.tab, "viewer");
+  session.applySettings({ start: "2026-01-03", end: "2026-01-03" }, false);
+  assert.equal(state.tab, "streamer");
 });
 
 test("heatmap keyboard navigation follows the axes without wrapping at midnight", () => {

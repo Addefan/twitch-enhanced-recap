@@ -57,6 +57,108 @@ test("counter increments, duplicate samples, resets and separate broadcast-only 
   );
 });
 
+test("broadcast timestamps with explicit offsets keep the calendar dates in the export", async () => {
+  for (const suffix of ["Z", "+00:00", "+0000", "+05:30", "-0800"]) {
+    const data = await archive({
+      minute_broadcast: [
+        "time_utc,minutes_broadcast,game",
+        `2026-01-03T00:09:00${suffix},10,chess`,
+        `2026-01-03T23:59:00${suffix},10,music`,
+      ].join("\n"),
+    });
+    const { broadcaster } = parse.computeRecap(data, { start: "2026-01-03", end: "2026-01-03" });
+    assert.equal(broadcaster.minutes, 20, suffix);
+    assert.deepEqual(broadcaster.sessions, [
+      { day: "2026-01-03", minutes: 10 },
+      { day: "2026-01-03", minutes: 10 },
+    ]);
+  }
+});
+
+test("a broadcast across midnight keeps its minutes and categories in both daily totals", async () => {
+  const data = await archive({
+    minute_broadcast: [
+      "time,minutes_broadcast,game",
+      "2026-01-01 23:58:00,58,chess",
+      "2026-01-02 00:01:00,61,music",
+    ].join("\n"),
+  });
+  const start = "2026-01-01";
+  const end = "2026-01-02";
+  const first = parse.computeRecap(data, { start, end: start }).broadcaster;
+  const second = parse.computeRecap(data, { start: end, end }).broadcaster;
+  const both = parse.computeRecap(data, { start, end }).broadcaster;
+  assert.equal(both.minutes, 61);
+  assert.equal(first.minutes + second.minutes, both.minutes);
+  assert.deepEqual(
+    first.categories.map((row) => row.minutes),
+    [58, 1],
+  );
+  assert.deepEqual(second.sessions, [{ day: end, minutes: 2 }]);
+  assert.deepEqual(both.sessions, [{ day: start, minutes: 61 }]);
+  assert.equal(both.days, 2);
+});
+
+test("one cumulative sample can cover days before its export date", () => {
+  const data = {
+    minuteBroadcast: [{ time: "2026-01-02T00:00:30+03:00", minutes_broadcast: 5 }],
+  };
+  const start = "2026-01-01";
+  const end = "2026-01-02";
+  const first = parse.computeRecap(data, { start, end: start }).broadcaster;
+  const both = parse.computeRecap(data, { start, end }).broadcaster;
+  assert.deepEqual(first.sessions, [{ day: start, minutes: 4 }]);
+  assert.equal(first.days, 1);
+  assert.equal(both.minutes, 5);
+  assert.equal(both.days, 2);
+});
+
+test("extending the range keeps messages without IDs alongside deduplicated messages", async () => {
+  const data = await archive({
+    chat_messages: [
+      "time,channel,body,msg_id,filtered_tags",
+      "2026-01-01 12:00:00,alpha,LUL,,emotes=425618:0-2",
+      "2026-01-02 12:00:00,copy,Hi,m1,id=copy",
+      "2026-01-02 12:00:00,beta,Hi,m1,id=m1",
+    ].join("\n"),
+  });
+  const start = "2026-01-01";
+  const end = "2026-01-02";
+  assert.equal(parse.computeRecap(data, { start, end: start }).chatsSent, 1);
+  assert.equal(parse.computeRecap(data, { start: end, end }).chatsSent, 1);
+  const all = parse.computeRecap(data, { start, end });
+  assert.equal(all.chatsSent, 2);
+  assert.equal(all.daysVisited, 2);
+  assert.equal(all.longestStreak.days, 2);
+  assert.equal(all.topEmotes[0].count, 1);
+  assert.deepEqual(
+    all.allChannels.map((channel) => channel.key),
+    ["alpha", "beta"],
+  );
+});
+
+test("a message without a channel counts as a visit without creating a channel", async () => {
+  const data = await archive({
+    chat_messages: "time,channel,body,filtered_tags\n2026-01-01 12:00:00,,LUL,emotes=425618:0-2",
+  });
+  const recap = parse.computeRecap(data, parse.detectWindow(data));
+  assert.equal(recap.chatsSent, 1);
+  assert.equal(recap.daysVisited, 1);
+  assert.equal(recap.allChannels.length, 0);
+  assert.equal(recap.emoteMessages, 1);
+  assert.doesNotMatch(screen(data, "viewer", "en").page(), /No activity in this period/);
+});
+
+test("a macOS sidecar cannot mask an exact case-insensitive CSV filename", async () => {
+  const data = await archive({
+    "__MACOSX/._chat_messages": "sidecar",
+    CHAT_MESSAGES: "time,channel,body\n2026-01-01 12:00:00,alpha,Hi",
+  });
+  assert.equal(data.chatMessages.length, 1);
+  assert.equal(data.chatMessages[0].channel, "alpha");
+  await assert.rejects(archive({ "._chat_messages": "sidecar" }), /Twitch/);
+});
+
 test("chat-only ZIP preserves chat-only channels and emote labels without fabricating views", async () => {
   const data = await archive({
     chat_messages: [
@@ -503,6 +605,40 @@ test("chat slots use deduplicated messages, cross midnight and never treat dates
     ).chatActivity,
     null,
   );
+});
+
+test("a partially populated UTC column falls back to one consistent export clock", async () => {
+  const data = await archive({
+    chat_messages: [
+      "time,time_utc,channel,body",
+      "2026-01-01 10:10:00,2026-01-01T22:10:00Z,alpha,Hi",
+      "2026-01-01 10:20:00,,alpha,Hello",
+    ].join("\n"),
+  });
+  const recap = parse.computeRecap(data, parse.detectWindow(data));
+  assert.equal(recap.chatsSent, 2);
+  assert.equal(recap.chatActivity.total, 2);
+  assert.equal(recap.chatActivity.zone, null);
+  assert.deepEqual(recap.chatActivity.record, { day: "2026-01-01", hour: 10, count: 2 });
+  assert.equal(recap.chatActivity.prime.count, 2);
+  assert.match(screen(data, "viewer", "en").page(), /Export time/);
+});
+
+test("the clock ignores invalid dates and breaks coverage ties in favor of UTC", () => {
+  const data = {
+    chatMessages: [
+      { time: "2026-01-01 10:10:00", time_utc: "2026-01-01T22:10:00Z" },
+      { time: "2026-01-01 10:20:00", time_utc: "2026-02-29T22:20:00Z" },
+      { time: "2026-01-02", time_utc: "2026-01-02T22:30:00Z" },
+    ],
+  };
+  const first = parse.computeRecap(data, { start: "2026-01-01", end: "2026-01-01" });
+  assert.equal(first.chatActivity.zone, null);
+  assert.equal(first.chatActivity.total, 2);
+  const all = parse.computeRecap(data, parse.detectWindow(data));
+  assert.equal(all.chatActivity.zone, Intl.DateTimeFormat().resolvedOptions().timeZone);
+  assert.equal(all.chatsSent, 3);
+  assert.equal(all.chatActivity.total, 2);
 });
 
 test("UTC hours are localized after filtering by the original export date", () => {

@@ -76,7 +76,7 @@ export function createLayout(state, t, title, analytics) {
   }
 
   function roleTabs() {
-    if (!recap?.broadcaster || !(recap.available.chat || recap.available.watch)) return "";
+    if (!recap?.broadcaster || !recap.available.viewer) return "";
     const streamer = state.tab === "streamer";
     return `<nav class="tabs segment" aria-label="${t("Роль", "Role")}">
       <button data-act="viewer" aria-pressed="${!streamer}">${icon("eye")}${t("Зритель", "Viewer")}</button>

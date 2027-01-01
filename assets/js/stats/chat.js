@@ -1,4 +1,4 @@
-import { increment, normalizeKey } from "./counts.js";
+import { increment } from "./counts.js";
 import { eventDay, inWindow } from "./dates.js";
 
 function tagValue(tags, key) {
@@ -21,25 +21,26 @@ function hasMessage(row) {
 }
 
 export function prepareChatRows(rows, start, end) {
-  const messages = (rows || []).filter((row) => inWindow(eventDay(row), start, end));
-  if (!messages.some(messageId)) return messages.filter(hasMessage);
-
-  const unique = new Map();
-  for (const row of messages) {
+  const messages = [];
+  const byId = new Map();
+  for (const row of rows || []) {
+    if (!inWindow(eventDay(row), start, end) || !hasMessage(row)) continue;
     const id = messageId(row);
-    if (!id || !hasMessage(row)) continue;
+    const index = byId.get(id);
+    if (index === undefined) {
+      if (id) byId.set(id, messages.length);
+      messages.push(row);
+      continue;
+    }
 
     // Shared chats can duplicate a message on multiple channels. The original
     // message has a matching ID in its IRC tags. Inspect tags only on a duplicate.
-    const first = unique.get(id);
-    if (
-      !first ||
-      (tagValue(first.filtered_tags, "id") !== id && tagValue(row.filtered_tags, "id") === id)
-    ) {
-      unique.set(id, row);
+    const first = messages[index];
+    if (tagValue(first.filtered_tags, "id") !== id && tagValue(row.filtered_tags, "id") === id) {
+      messages[index] = row;
     }
   }
-  return [...unique.values()];
+  return messages;
 }
 
 export function emoteUrl(id) {
@@ -82,7 +83,6 @@ export function summarizeEmotes(messages, fallbackNames) {
   let emoteMessages = 0;
 
   for (const row of messages) {
-    if (!normalizeKey(row.channel)) continue;
     const ids = extractEmoteIds(row.filtered_tags);
     if (!ids.length) continue;
     if (row.body) rememberEmoteNames(names, row);
