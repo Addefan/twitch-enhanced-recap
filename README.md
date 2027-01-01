@@ -29,7 +29,13 @@ Click the logo to go home. Use your browser’s **Back** button to return to the
 
 ## Privacy
 
-The page reads the archive in your browser. The ZIP and message text stay on your device. **Load images from Twitch** is on by default. To fetch avatars, covers and emotes, the browser sends Twitch logins, category names and emote IDs. Uncheck the option before importing to skip those requests. The URL sets the language on the website. Only theme and language preferences can be stored in your browser.
+The page reads the archive in your browser. The ZIP and message text stay on your device. **Load images from Twitch** is on by default. To fetch avatars, covers and emotes, the browser sends Twitch logins, category names and emote IDs. Uncheck the option before importing to skip those requests.
+
+Yandex Metrica starts by default when you open `twitch.addefan.ru`, including the FAQ. It uses cookies and collects device, browser and traffic information, including the referring domain. The local HTML file and forks run without this counter.
+
+The site sends pageview events only for the home page, FAQ and demo. Personal recaps generate no pageviews. The code sends a fixed set of goal IDs. Metrica can also report its own automatic form event when the settings form is submitted. That event contains the public form path, never archive values. Session replay and link tracking are disabled. Disable automatic goals in the counter settings if you want to keep the reports limited to the listed IDs.
+
+To turn off analytics, open **Privacy** in the footer. Your browser remembers this choice, theme and language when storage is available. The website URL sets the language.
 
 ## How totals are calculated
 
@@ -56,6 +62,16 @@ Open `dist/index.html` in your browser. Keep personal archives and generated car
 For hosting, `npm run build:pages` shares scripts, styles and artwork across the Russian and English pages. The build generates the landing pages, guides, search metadata, `robots.txt` and `sitemap.xml`. Set `SITE_URL` to your public HTTPS base URL if you host a copy on a custom domain.
 
 Pull requests to `main` run the checks and build the site. Pushes to `main` also deploy only `dist/` to GitHub Pages. After deployment, the original repository submits the four public URLs to IndexNow. Demo links and personal recaps are excluded.
+
+### Yandex Metrica goals
+
+In the production counter, add a [Conversion goal](https://yandex.ru/support/metrica/en/general/goal-js-event) for each event you want to measure. Match the ID exactly. The site already calls `reachGoal`.
+
+- Demo and export instructions — `demo_open`, `export_guide`
+- Archive imports — `archive_loaded`, `archive_error`
+- Recap tabs — `viewer_tab`, `streamer_tab`
+- Preferences — `theme_change`, `language_change`
+- Saving a card — `png_download` records a click on the **PNG** link once the image is ready. `print_open` records opening **Print**. Neither confirms a saved file.
 
 ### Working on the code
 

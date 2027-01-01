@@ -8,12 +8,12 @@ import { createMedia } from "./views/media.js";
 import { broadcast, channels, interests, profile, records } from "./views/recap.js";
 
 // Used both at build time for the public HTML and in the browser after navigation.
-export function createView(state) {
+export function createView(state, analytics) {
   const { recap } = state;
   const format = createFormatters(state.lang);
   const { t } = format;
   const summary = createSummary(state, format);
-  const layout = createLayout(state, t, summary.title);
+  const layout = createLayout(state, t, summary.title, analytics);
   const media = createMedia(state, t);
   const charts = createChartViews(state, format, media);
   const dialogs = createDialogViews(state, format, media, summary, layout);

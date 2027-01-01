@@ -5,7 +5,7 @@ import { buildSync } from "esbuild";
 
 import { createView } from "../assets/js/render.js";
 import { isMain } from "./cli.js";
-import { languages, metadata, pageInfo, searchFiles } from "./site.js";
+import { languages, metadata, pageInfo, primarySite, searchFiles } from "./site.js";
 
 const root = path.resolve(import.meta.dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file));
@@ -27,7 +27,11 @@ const pages = Object.fromEntries(
   languages.map((lang) => [lang, { home: pageInfo(lang, false), guide: pageInfo(lang, true) }]),
 );
 
-function compileAssets() {
+const bundles = new Map();
+
+function compileAssets(hosted) {
+  const counter = hosted && primarySite ? 116648986 : null;
+  if (bundles.has(counter)) return bundles.get(counter);
   const { outputFiles } = buildSync({
     absWorkingDir: root,
     entryPoints: { app: "assets/js/app.js", site: "assets/css/style.css" },
@@ -36,14 +40,17 @@ function compileAssets() {
     write: false,
     charset: "utf8",
     target: "es2022",
+    define: { "import.meta.metrika": JSON.stringify(counter) },
     loader: { ".woff2": "dataurl" },
     minify: true,
     legalComments: "inline",
   });
-  return Object.fromEntries(outputFiles.map((file) => [path.basename(file.path), file.text]));
+  const assets = Object.fromEntries(
+    outputFiles.map((file) => [path.basename(file.path), file.text]),
+  );
+  bundles.set(counter, assets);
+  return assets;
 }
-
-const assets = compileAssets();
 
 // A local file cannot load ES modules from disk. Both builds use the same bundled script.
 function browserScript(hosted) {
@@ -57,19 +64,22 @@ function browserScript(hosted) {
     `globalThis.ART = ${art};`,
     `globalThis.RECAP_SOURCE = ${JSON.stringify(source)};`,
     `globalThis.RECAP_PAGES = ${JSON.stringify(pages)};`,
-    assets["app.js"],
+    compileAssets(hosted)["app.js"],
   ].join("\n");
 }
 
 function contentPolicy(hosted) {
   const local = hosted ? "'self' " : "";
+  const analytics = hosted && primarySite;
+  const tag = analytics ? " https://mc.yandex.ru/metrika/tag.js" : "";
+  const reports = analytics ? " https://mc.yandex.ru https://mc.yandex.com" : "";
   return [
     "default-src 'none'",
-    hosted ? "script-src 'self'" : "script-src 'unsafe-inline'",
+    hosted ? "script-src 'self'" + tag : "script-src 'unsafe-inline'",
     "font-src data:",
     "style-src " + local + "'unsafe-inline'",
-    "img-src " + local + "data: blob: https://static-cdn.jtvnw.net",
-    "connect-src https://gql.twitch.tv",
+    "img-src " + local + "data: blob: https://static-cdn.jtvnw.net" + reports,
+    "connect-src https://gql.twitch.tv" + reports,
   ].join("; ");
 }
 
@@ -82,7 +92,7 @@ function pageAssets(base, hosted) {
   }
   const script = browserScript(false).replace(/<\/script/gi, "<\\/script");
   return {
-    styles: `<style>${assets["site.css"]}</style>`,
+    styles: `<style>${compileAssets(false)["site.css"]}</style>`,
     scripts: `<script>\n${script}\n</script>`,
   };
 }
@@ -127,7 +137,7 @@ export function build(dest, hosted = false) {
   }
 
   if (hosted) {
-    write("media/site.css", assets["site.css"]);
+    write("media/site.css", compileAssets(true)["site.css"]);
     write("media/app.js", browserScript(true));
     for (const name of artwork) write(`media/${name}.png`, read(`assets/art/${name}.png`));
   }

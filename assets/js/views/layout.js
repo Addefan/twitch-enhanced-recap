@@ -1,10 +1,11 @@
 import { escapeHtml, external, icon } from "./markup.js";
+import { privacyControls } from "./privacy.js";
 
 const author = "addefan";
 const byline = `made by ${author}`;
 const repositoryUrl = "https://github.com/Addefan/twitch-enhanced-recap";
 
-export function createLayout(state, t, title) {
+export function createLayout(state, t, title, analytics) {
   const { recap } = state;
   const source = state.source || globalThis.RECAP_SOURCE || repositoryUrl;
   const repository = source.replace(/\/tree\/[a-f0-9]{40}$/i, "");
@@ -40,7 +41,9 @@ export function createLayout(state, t, title) {
   }
 
   const attribution = t("Неофициальный проект от", "Unofficial fan project by");
-  const credit = `<small>${attribution} ${authorLink(repository)} · #TwitchRecap</small>`;
+  const privacy = analytics && privacyControls(t, analytics);
+  const settings = privacy ? `<span class="privacy-access">${privacy.link}</span>` : "";
+  const credit = `<small>${attribution} ${authorLink(repository)} · #TwitchRecap${settings}</small>`;
 
   function languageSwitch() {
     const hint = t("Switch to English", "Переключить на русский");
@@ -186,6 +189,7 @@ export function createLayout(state, t, title) {
     languageUrl,
     byline,
     credit,
+    privacy,
     sourceLink: authorLink(source),
     uploader,
     save,

@@ -1,3 +1,4 @@
+import { createAnalytics } from "./analytics.js";
 import { createArtworkLoader } from "./images.js";
 import { createNavigation, preference, savePreference } from "./navigation.js";
 import { createView } from "./render.js";
@@ -11,6 +12,9 @@ const modal = document.querySelector("#modal");
 const params = new URLSearchParams(location.search);
 const web = location.protocol !== "file:" && !!document.querySelector("link[rel=canonical]");
 const nav = createNavigation(window);
+const analytics = import.meta.metrika
+  ? createAnalytics(window, import.meta.metrika, preference("analytics"))
+  : null;
 const session = createSession({
   web,
   theme: preference("theme") === "pink" ? "pink" : "blue",
@@ -23,7 +27,7 @@ let artwork;
 const current = () => ({ state: session.state, view, revision });
 const dialogs = createDialogs({ modal, current, loadArt, applySettings });
 const charts = bindCharts(app, current);
-const browse = bindImport({ current, dialogs, openArchive });
+const browse = bindImport({ current, dialogs, openArchive, analytics });
 
 function render(focus) {
   const { state } = session;
@@ -32,7 +36,7 @@ function render(focus) {
   document.querySelector('meta[name="theme-color"]').content =
     state.theme === "pink" ? "#7105b2" : "#00159d";
   const content = view && !state.guide && app.querySelector(".page-body");
-  view = createView(state);
+  view = createView(state, analytics);
   if (!focus || focus === ".lang") nav.metadata(state);
   if (state.recap || !globalThis.RECAP_PAGES) {
     const name = state.demo ? view.t("Демо", "Demo") : state.recap?.username;
@@ -98,6 +102,8 @@ function visit(page, lang) {
   dialogs.close();
   const refresh = session.visit(page, lang);
   showPage(refresh);
+  analytics?.page(session.state.page, lang);
+  if (session.state.demo) analytics?.goal("demo_open");
 }
 
 function navigate(link) {
@@ -121,6 +127,8 @@ function setLanguage() {
   state.lang = lang;
   savePreference("language", lang);
   render(".lang");
+  analytics?.page(state.page, lang);
+  analytics?.goal("language_change");
 }
 
 window.addEventListener("popstate", (event) => {
@@ -148,11 +156,15 @@ function handleAction(action) {
     case "theme":
       state.theme = state.theme === "blue" ? "pink" : "blue";
       savePreference("theme", state.theme);
+      analytics?.goal("theme_change");
       return render('[data-act="theme"]');
     case "language":
       return setLanguage();
     case "viewer":
     case "streamer":
+      if (state.tab !== action) {
+        analytics?.goal(action === "viewer" ? "viewer_tab" : "streamer_tab");
+      }
       state.tab = action;
       return render(`[data-act="${action}"]`);
     case "minutes":
@@ -168,7 +180,11 @@ function handleAction(action) {
       return browse();
     case "pdf":
       dialogs.close();
+      analytics?.goal("print_open");
       return requestAnimationFrame(() => window.print());
+    case "how":
+      analytics?.goal("export_guide");
+      return dialogs.open("how");
     default:
       return dialogs.open(action);
   }
@@ -180,6 +196,9 @@ document.addEventListener("click", (event) => {
     event.preventDefault();
     return link.hreflang ? setLanguage() : navigate(link);
   }
+  if (event.target.closest("#download[href]") && !event.defaultPrevented) {
+    analytics?.goal("png_download");
+  }
   const button = event.target.closest("button");
   if (!button) return;
   const { channel, slot, point, act } = button.dataset;
@@ -189,7 +208,21 @@ document.addEventListener("click", (event) => {
   if (act) handleAction(act);
 });
 
+function setAnalytics(value, persist = true) {
+  if (!analytics) return;
+  const { page, lang } = session.state;
+  analytics.configure(value, page, lang);
+  if (persist) savePreference("analytics", value);
+  const toggle = modal.querySelector("#analytics");
+  if (toggle) toggle.checked = analytics.enabled;
+}
+
+window.addEventListener("storage", (event) => {
+  if (event.key === "recap-analytics" && event.newValue) setAnalytics(event.newValue, false);
+});
+
 document.addEventListener("change", ({ target }) => {
+  if (target.id === "analytics") return setAnalytics(target.checked ? "on" : "off");
   if (target.id !== "import-art") return;
   const { state } = session;
   state.importArt = target.checked;

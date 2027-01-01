@@ -28,7 +28,7 @@ function settings({ options, info, demo, recap, online }, { t, day }) {
     "For avatars, covers and emotes, your browser will send Twitch the logins, category names and emote IDs.",
   );
 
-  return `<form id="settings">
+  return `<form id="settings" class="ym-disable-submit">
     <label>${t("Период", "Date range")}<select id="window-mode">${ranges.join("")}</select></label>
     <div class="date-row">
       <label>${t("С", "From")}<input id="start-date" type="date" required value="${options.start}"></label>
@@ -42,7 +42,7 @@ function settings({ options, info, demo, recap, online }, { t, day }) {
     </label>
     <small>${notice}</small>
     <p role="alert" id="invalid"></p>
-    <button class="primary" type="submit">${t("Применить", "Apply")}</button>
+    <button class="primary ym-disable-submit" type="submit">${t("Применить", "Apply")}</button>
   </form>`;
 }
 
@@ -86,6 +86,8 @@ export function createDialogViews(state, format, media, summary, layout) {
   function pop(type) {
     const how = t("Где взять архив", "How to export");
     switch (type) {
+      case "privacy":
+        return frame(layout.privacy.title, layout.privacy.settings());
       case "license": {
         const description = t(
           "Вы можете изменять и распространять программу на условиях GNU AGPL версии 3. " +

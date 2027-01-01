@@ -225,6 +225,32 @@ footer small {
   outline-color: var(--accent);
 }
 
+.privacy-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.privacy-access::before {
+  content: " · ";
+}
+
+.manual article .privacy-link {
+  color: var(--action);
+  font-weight: 600;
+}
+
+@media screen and (max-width: 760px) {
+  .privacy-access {
+    display: block;
+    margin-top: 8px;
+  }
+
+  .privacy-access::before {
+    content: none;
+  }
+}
+
 footer > div + div button:hover,
 .guide:hover {
   text-decoration: underline;
