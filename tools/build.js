@@ -5,7 +5,7 @@ import { buildSync } from "esbuild";
 
 import { createView } from "../assets/js/render.js";
 import { isMain } from "./cli.js";
-import { languages, metadata, pageInfo, primarySite, searchFiles } from "./site.js";
+import { languages, metadata, pageInfo, primarySite, proof, searchFiles } from "./site.js";
 
 const root = path.resolve(import.meta.dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file));
@@ -129,25 +129,66 @@ export function page(lang, guide = false, hosted = false) {
   return `${html}\n<!-- Instrument Sans license\n${fontLicense}\n-->\n`;
 }
 
-export function build(dest, hosted = false) {
-  function write(name, data) {
-    const file = path.join(dest, name);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, data);
+// A reused output folder may contain user files. Reject unexpected entries before any writes.
+function prepareOutput(dest, files) {
+  const stale = [];
+  const dirs = new Set(["media", ...Object.keys(files).map(path.posix.dirname)]);
+  const media = ["site.css", "app.js", ...artwork.map((name) => name + ".png")];
+  function check(dir) {
+    for (const entry of fs.readdirSync(path.join(dest, dir), { withFileTypes: true })) {
+      const name = dir + entry.name;
+      const file = path.join(dest, name);
+      if (entry.isDirectory() && dirs.has(name)) {
+        check(name + "/");
+        continue;
+      }
+      if (entry.isFile() && fs.lstatSync(file).nlink === 1) {
+        if (Object.hasOwn(files, name)) continue;
+        const content = proof(name);
+        const oldMedia = dir === "media/" && media.includes(entry.name);
+        if (oldMedia || (content && fs.readFileSync(file, "utf8") === content)) {
+          stale.push(name);
+          continue;
+        }
+      }
+      throw Error("Unexpected build output. Move this entry outside the output directory: " + file);
+    }
   }
 
+  fs.mkdirSync(dest, { recursive: true });
+  if (!fs.lstatSync(dest).isDirectory()) throw Error("Expected a build directory: " + dest);
+  check("");
+  if (stale.some((name) => name.startsWith("media/"))) {
+    const script = path.join(dest, "media/app.js");
+    if (
+      !stale.includes("media/app.js") ||
+      !fs.readFileSync(script, "utf8").startsWith("globalThis.ART = ")
+    ) {
+      throw Error("Unrecognized media files in " + dest);
+    }
+  }
+  for (const name of stale) fs.unlinkSync(path.join(dest, name));
+}
+
+export function build(dest, hosted = false) {
+  const files = searchFiles();
   if (hosted) {
-    write("media/site.css", compileAssets(true)["site.css"]);
-    write("media/app.js", browserScript(true));
-    for (const name of artwork) write(`media/${name}.png`, read(`assets/art/${name}.png`));
+    files["media/site.css"] = compileAssets(true)["site.css"];
+    files["media/app.js"] = browserScript(true);
+    for (const name of artwork) files[`media/${name}.png`] = read(`assets/art/${name}.png`);
   }
   for (const lang of languages) {
     const dir = lang === "en" ? "en/" : "";
-    write(dir + "index.html", page(lang, false, hosted));
-    write(dir + "guide/index.html", page(lang, true, hosted));
-    write(`recap-${lang}.png`, read(`assets/social/recap-${lang}.png`));
+    files[dir + "index.html"] = page(lang, false, hosted);
+    files[dir + "guide/index.html"] = page(lang, true, hosted);
+    files[`recap-${lang}.png`] = read(`assets/social/recap-${lang}.png`);
   }
-  for (const [name, content] of Object.entries(searchFiles())) write(name, content);
+  prepareOutput(dest, files);
+  for (const [name, content] of Object.entries(files)) {
+    const file = path.join(dest, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content);
+  }
 }
 
 if (isMain(import.meta)) {

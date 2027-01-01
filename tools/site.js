@@ -16,6 +16,12 @@ if (!root.pathname.endsWith("/")) root.pathname += "/";
 const primarySite = repo === primaryRepo && root.href === "https://twitch.addefan.ru/";
 
 const indexKey = "9fdc8752bc4545aa8cceb0d0514b8205"; // Public IndexNow proof of site ownership.
+const verification = [
+  "google0ab8fe0200bd9d89.html",
+  "yandex_d27cc2e0a023254b.html",
+  "BingSiteAuth.xml",
+  indexKey + ".txt",
+];
 const languages = ["ru", "en"];
 const urls = (lang, guide = false) =>
   new URL((lang === "en" ? "en/" : "") + (guide ? "guide/" : ""), root).href;
@@ -102,6 +108,13 @@ function metadata(lang, guide) {
   ].join("\n  ");
 }
 
+export function proof(name) {
+  if (name === indexKey + ".txt") return indexKey;
+  if (verification.includes(name)) {
+    return readFileSync(new URL("../" + name, import.meta.url), "utf8");
+  }
+}
+
 function searchFiles() {
   const files = {
     "robots.txt": `User-agent: *\nAllow: /\n\nSitemap: ${root.href}sitemap.xml\n`,
@@ -130,16 +143,8 @@ function searchFiles() {
 ${pages.map((url) => "  <url><loc>" + escape(url) + "</loc></url>").join("\n")}
 </urlset>\n`,
   };
-  const verification = [
-    "google0ab8fe0200bd9d89.html",
-    "yandex_d27cc2e0a023254b.html",
-    "BingSiteAuth.xml",
-  ];
-  for (const file of verification) {
-    files[file] = readFileSync(new URL("../" + file, import.meta.url), "utf8");
-  }
   if (primarySite) {
-    files[indexKey + ".txt"] = indexKey;
+    for (const name of verification) files[name] = proof(name);
   }
   return files;
 }
