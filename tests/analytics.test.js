@@ -14,7 +14,7 @@ function browser() {
     document: {
       title: "Twitch Recap · private",
       referrer: "https://example.com/private/?name=private",
-      createElement: (tag) => ({ tag }),
+      createElement: (tag) => ({ tag, remove() {} }),
       head: { append: (script) => scripts.push(script) },
     },
   };
@@ -63,6 +63,34 @@ test("off-site copies and saved opt-outs never load the tag", () => {
     assert.equal(createAnalytics(win, id), null);
   }
   assert.equal(scripts.length, 0);
+});
+
+test("a failed tag retries only on explicit opt-in and drops previous commands", () => {
+  const { win, scripts } = browser();
+  const analytics = createAnalytics(win, id);
+  analytics.page("home", "ru");
+  analytics.goal("theme_change");
+  assert.equal(scripts.length, 1);
+  const pending = win.ym.a;
+  scripts[0].onerror();
+  analytics.page("guide", "ru");
+  analytics.goal("language_change");
+  analytics.configure("off", "guide", "ru");
+  analytics.page("demo", "en");
+  assert.equal(pending.length, 0);
+  assert.equal(scripts.length, 1);
+
+  analytics.configure("on", "home", "en");
+  analytics.configure("on", "home", "en");
+  assert.equal(scripts.length, 2);
+  assert.deepEqual(
+    win.ym.a.map((args) => args[1]),
+    ["init", "hit"],
+  );
+  assert.equal(win.ym.a[1][2], origin + "/en/");
+  scripts[1].onerror();
+  analytics.page("guide", "en");
+  assert.equal(scripts.length, 2);
 });
 
 test("opting out clears pending commands and stops a live counter without losing the queue", () => {
