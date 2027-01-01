@@ -10,6 +10,7 @@
     "build": "node tools/build.js",
     "build:pages": "node tools/build.js --pages",
     "test": "node --test tests/*.test.js",
+    "test:browser": "node --test tests/browser/*.test.js",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -21,6 +22,7 @@
     "esbuild": "0.27.7",
     "eslint": "9.39.5",
     "globals": "16.5.0",
+    "playwright-core": "1.58.2",
     "prettier": "3.10.3"
   }
 }

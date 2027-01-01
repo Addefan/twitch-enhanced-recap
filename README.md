@@ -25,11 +25,11 @@ Click the logo to go home. Use your browser’s **Back** button to return to the
 - In **Chat activity by hour**, select a weekday and hour to see how many messages you sent and which channel received the most. You can also use the arrow keys. The summary shows your busiest three consecutive hours across the whole period.
 - Select a bar to see the leading channel, watch time and messages for that month. Ranges of up to 31 days show daily totals.
 - Open **Top emotes** to see how often you used each Twitch emote. Animated emotes play on the page. PNG and PDF exports show still images.
-- The **Streamer** tab appears when the selected period includes your own broadcast data. A dash means the archive lacks a required file.
+- The **Streamer** tab appears when the selected period includes your own broadcast data. If the watch and chat files are both missing, the streamer recap opens automatically. A dash means the archive lacks a required file.
 
 ## Privacy
 
-The page reads the archive in your browser. The ZIP and message text stay on your device. **Load images from Twitch** is on by default. To fetch avatars, covers and emotes, the browser sends Twitch logins, category names and emote IDs. Uncheck the option before importing to skip those requests.
+The page reads the archive in your browser. The ZIP and message text stay on your device. **Load images from Twitch** is on by default. To fetch avatars, covers and emotes, the browser sends Twitch logins, category names and emote IDs. Uncheck the option before importing to skip those requests. If you drop a ZIP on a page without this checkbox, you can choose whether to load images before the import starts.
 
 Yandex Metrica starts by default when you open `twitch.addefan.ru`, including the FAQ. It uses cookies and collects device, browser and traffic information, including the referring domain. The local HTML file and forks run without this counter.
 
@@ -41,11 +41,11 @@ To turn off analytics, open **Privacy** in the footer. Your browser remembers th
 
 - Archives spanning 300 days or more open on the year with the greatest coverage. Ties favor the most recent year. Shorter archives open on the full export.
 - Watch time adds up positive minutes from live streams and archived broadcasts. You can exclude recordings in settings. Simultaneous streams can add up to more than 24 hours per day.
-- Each nonempty message counts once per `msg_id`. If copies appear in multiple chats, the row whose tag ID matches the message ID takes priority. Without IDs, each nonempty row counts once.
+- Each nonempty message counts once per `msg_id`. If copies appear in multiple chats, the row whose tag ID matches the message ID takes priority. Each nonempty row without an ID counts separately, even if other rows have IDs.
 - A visit is a day with a view, a chat message or a page open. Dates come directly from the export without conversion to the browser’s time zone.
-- The chat chart and hourly record use your browser’s local time when `time_utc` is available. Otherwise they use the recorded time. The selected date range stays the same. The hourly record counts one clock hour on one date. The three-hour total combines all dates and can cross midnight.
+- The chat chart and hourly record use the column with more valid timestamps. Ties favor `time_utc`. The browser converts `time_utc` to local time and uses `time` as recorded. The selected date range stays the same. The hourly record counts one clock hour on one date. The three-hour total combines all dates and can cross midnight.
 - A channel streak counts consecutive days with watch time on the same channel. Multiple views on one day count once.
-- Streaming time is estimated from increases in `minutes_broadcast`. Missing samples and reconnects can affect the estimate.
+- Streaming time is estimated from increases in `minutes_broadcast`. For streams crossing midnight, each day gets its share of the elapsed minutes. Missing samples and reconnects can affect the estimate.
 
 ## Build and test
 
@@ -57,9 +57,11 @@ npm run check
 npm run build
 ```
 
-Open `dist/index.html` in your browser. Keep personal archives and generated cards outside the repository.
+Open `dist/index.html` in your browser. Keep personal archives and generated cards outside the repository. The build stops if it finds unexpected files in `dist/`.
 
-For hosting, `npm run build:pages` shares scripts, styles and artwork across the Russian and English pages. The build generates the landing pages, guides, search metadata, `robots.txt` and `sitemap.xml`. Set `SITE_URL` to your public HTTPS base URL if you host a copy on a custom domain.
+Run `npm run test:browser` with Google Chrome and Poppler’s `pdftotext` installed. Set `CHROME_PATH` to use a different Chrome or Chromium executable. Tests generate sample archives locally and intercept external requests.
+
+For hosting, `npm run build:pages` shares scripts, styles and artwork across the Russian and English pages. The build generates the landing pages, guides, search metadata, `robots.txt` and `sitemap.xml`. Set `SITE_URL` to your public HTTPS base URL if you host a copy on a custom domain. Only the original repository and domain receive the Google, Yandex, Bing and IndexNow verification files.
 
 Pull requests to `main` run the checks and build the site. Pushes to `main` also deploy only `dist/` to GitHub Pages. After deployment, the original repository submits the four public URLs to IndexNow. Demo links and personal recaps are excluded.
 
@@ -81,7 +83,7 @@ In the production counter, add a [Conversion goal](https://yandex.ru/support/met
 - `assets/css/style.css` lists the stylesheets in cascade order. Responsive rules live with each component. Print rules live in `print.css`.
 - `tools/build.js` bundles the JavaScript and CSS with esbuild and renders the public pages before JavaScript runs.
 
-Run `npm run format` to apply Prettier. `npm run check` checks formatting, runs ESLint and runs the tests.
+Run `npm run format` to apply Prettier. `npm run check` checks formatting, runs ESLint and runs the Node.js tests.
 
 ## License
 
