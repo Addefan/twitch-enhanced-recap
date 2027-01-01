@@ -225,6 +225,81 @@ footer small {
   outline-color: var(--accent);
 }
 
+.privacy-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.privacy-access::before {
+  content: " · ";
+}
+
+.analytics-notice {
+  position: fixed;
+  z-index: 4;
+  inset: auto 0 max(16px, env(safe-area-inset-bottom));
+  margin: auto;
+  width: fit-content;
+  max-width: min(94%, 680px);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 10px 12px 10px 20px;
+  box-shadow: 0 6px 30px #12074d40;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.analytics-notice .privacy-link,
+.manual article .privacy-link {
+  color: var(--action);
+  font-weight: 600;
+}
+
+@media screen {
+  .scene:has(.analytics-notice) {
+    padding-bottom: 80px;
+  }
+}
+
+@media screen and (max-width: 760px) {
+  .analytics-notice {
+    font-size: 14px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    gap: 8px;
+  }
+
+  .privacy-access {
+    display: block;
+    margin-top: 8px;
+  }
+
+  .privacy-access::before {
+    content: none;
+  }
+
+  .scene:has(.landing .analytics-notice) {
+    padding-bottom: 0;
+  }
+
+  .landing .analytics-notice {
+    position: static;
+    max-width: 100%;
+    margin-bottom: 20px;
+  }
+
+  .scene:has(footer .analytics-notice) {
+    padding-bottom: 110px;
+  }
+}
+
 footer > div + div button:hover,
 .guide:hover {
   text-decoration: underline;

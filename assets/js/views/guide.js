@@ -1,6 +1,6 @@
 import { escapeHtml, external } from "./markup.js";
 
-function frequentlyAsked(t) {
+function frequentlyAsked(t, privacy) {
   const questions = [
     [
       "channels",
@@ -84,7 +84,7 @@ function frequentlyAsked(t) {
     .map(
       ([id, title, answer]) => `<article id="${id}">
     <h3><a href="#${id}">${title}</a></h3>
-    <p>${answer}</p>
+    <p>${answer}${id === "privacy" && privacy ? " " + privacy.link : ""}</p>
   </article>`,
     )
     .join("\n");
@@ -161,10 +161,14 @@ export function guide(t, layout) {
       </section>
       <section class="paper">
         <h2>${t("Вопросы и ответы", "Frequently asked questions")}</h2>
-        ${frequentlyAsked(t)}
+        ${frequentlyAsked(t, layout.privacy)}
       </section>
     </main>
-    <footer><a class="white" data-page="home" href="${home}">${app}</a>${credit}</footer>`;
+    <footer>
+      <a class="white" data-page="home" href="${home}">${app}</a>
+      ${credit}
+      ${layout.privacy?.notice || ""}
+    </footer>`;
 }
 
 export function calculationNotes(recap, t, dates) {

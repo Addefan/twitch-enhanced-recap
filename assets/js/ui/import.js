@@ -14,7 +14,7 @@ function progressMessage(t, percent) {
   return t("Собираем итоги…", "Building your recap…");
 }
 
-export function bindImport({ current, dialogs, openArchive }) {
+export function bindImport({ current, dialogs, openArchive, analytics }) {
   const input = document.querySelector("#file-input");
   const loading = document.querySelector("#loading");
   const drop = document.querySelector("#drop");
@@ -42,9 +42,13 @@ export function bindImport({ current, dialogs, openArchive }) {
       // Ignore a late read when the user has already navigated away.
       if (revision !== current().revision) return;
       openArchive(raw, online);
+      analytics?.goal("archive_loaded");
       window.scrollTo(0, 0);
     } catch {
-      if (revision === current().revision) dialogs.open("error");
+      if (revision === current().revision) {
+        analytics?.goal("archive_error");
+        dialogs.open("error");
+      }
     } finally {
       loading.hidden = true;
       input.value = "";

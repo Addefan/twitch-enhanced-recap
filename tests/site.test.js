@@ -5,7 +5,7 @@ import path from "node:path";
 import os from "node:os";
 import { build, page } from "../tools/build.js";
 import { isMain } from "../tools/cli.js";
-import { root, indexKey, pages, searchFiles, pageInfo } from "../tools/site.js";
+import { root, indexKey, pages, searchFiles, pageInfo, primarySite } from "../tools/site.js";
 import notify from "../tools/indexnow.js";
 import { createNavigation } from "../assets/js/navigation.js";
 
@@ -156,6 +156,8 @@ test("hosted build has complete local assets, query-free sitemap and no private 
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   build(dir, true);
   const read = (name) => fs.readFileSync(path.join(dir, name), "utf8");
+  assert.equal(read("media/app.js").includes("116648986"), primarySite);
+  assert.equal(read("media/app.js").includes("mc.yandex.ru"), primarySite);
   assert.match(read("robots.txt"), /^User-agent: \*\nAllow: \/\n/);
   assert.ok(read("robots.txt").includes("Sitemap: " + root.href + "sitemap.xml"));
   assert.equal(
@@ -172,6 +174,9 @@ test("hosted build has complete local assets, query-free sitemap and no private 
     assert.doesNotMatch(url, /[?#]/);
     const file = url.slice(root.href.length) + "index.html";
     const html = read(file);
+    assert.equal(html.includes("https://mc.yandex.ru/metrika/tag.js"), primarySite);
+    assert.equal(html.includes("https://mc.yandex.com"), primarySite);
+    assert.doesNotMatch(html, /script-src [^;]*'unsafe-inline'/);
     assert.match(html, /<script src="[^"]*media\/app\.js/);
     for (const dest of ["home", "demo", ...(file.includes("guide/") ? [] : ["guide"])]) {
       assert.ok(html.includes('data-page="' + dest + '"'));
@@ -195,6 +200,14 @@ test("hosted build has complete local assets, query-free sitemap and no private 
     const png = fs.readFileSync(path.join(dir, "recap-" + lang + ".png"));
     assert.equal(png.readUInt32BE(16), 1200);
     assert.equal(png.readUInt32BE(20), 630);
+  }
+});
+
+test("standalone HTML excludes the Metrica script, counter ID and permissions", () => {
+  for (const lang of ["ru", "en"]) {
+    for (const guide of [false, true]) {
+      assert.doesNotMatch(page(lang, guide), /116648986|mc\.yandex\.|metrika\/tag\.js/);
+    }
   }
 });
 

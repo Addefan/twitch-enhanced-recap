@@ -13,6 +13,7 @@ if (root.protocol !== "https:" || root.search || root.hash || root.username || r
   throw Error("Invalid public site URL");
 }
 if (!root.pathname.endsWith("/")) root.pathname += "/";
+const primarySite = repo === primaryRepo && root.href === "https://twitch.addefan.ru/";
 
 const indexKey = "9fdc8752bc4545aa8cceb0d0514b8205"; // Public IndexNow proof of site ownership.
 const languages = ["ru", "en"];
@@ -137,9 +138,9 @@ ${pages.map((url) => "  <url><loc>" + escape(url) + "</loc></url>").join("\n")}
   for (const file of verification) {
     files[file] = readFileSync(new URL("../" + file, import.meta.url), "utf8");
   }
-  if (repo === primaryRepo && root.href === "https://twitch.addefan.ru/") {
+  if (primarySite) {
     files[indexKey + ".txt"] = indexKey;
   }
   return files;
 }
-export { metadata, pageInfo, searchFiles, root, indexKey, pages, languages };
+export { metadata, pageInfo, searchFiles, root, indexKey, pages, languages, primarySite };
