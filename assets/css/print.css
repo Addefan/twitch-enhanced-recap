@@ -192,6 +192,41 @@
 
   .rhythm {
     break-before: page;
+    break-inside: auto;
+    gap: 10px;
+  }
+
+  .plot {
+    overflow: visible;
+  }
+
+  /* Keep a single scale across rows and allow page breaks between them. */
+  .bars {
+    display: grid;
+    grid-template-columns: repeat(var(--print-columns), minmax(0, 1fr));
+    gap: 4px;
+    height: auto;
+  }
+
+  .bars button {
+    break-inside: avoid;
+    min-width: 0;
+    height: 108px;
+    padding-top: 8px;
+    gap: 4px;
+    justify-items: center;
+  }
+
+  .bars span {
+    max-width: 60px;
+  }
+
+  .bars small {
+    font-size: 12px;
+  }
+
+  .month {
+    break-inside: avoid;
   }
 
   .clock-layout {
