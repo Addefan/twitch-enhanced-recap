@@ -72,11 +72,12 @@ function frequentlyAsked(t, privacy) {
       "streamer",
       t("Где посмотреть статистику своих эфиров?", "Where can I see my own streaming stats?"),
       t(
-        "Если в архиве есть данные о ваших трансляциях за выбранный период, появится вкладка " +
-          "«Стример». В ней можно посмотреть время в эфире, категории и длительность самого " +
-          "длинного стрима.",
-        "The Streamer tab appears if your archive has broadcast data for the selected period. " +
-          "It shows your time live, streamed categories and longest stream.",
+        "Если за выбранный период есть данные о ваших эфирах, откройте вкладку «Стример». " +
+          "Там вы увидите время в эфире, категории и самый длинный стрим. Если в архиве нет " +
+          "файлов просмотров и чата, итоги стримера откроются сразу.",
+        "If you streamed during the selected period, open the Streamer tab to see your time live, " +
+          "categories and longest stream. If your export has broadcast data but no watch or " +
+          "chat files, the streamer recap opens automatically.",
       ),
     ],
   ];
@@ -175,12 +176,12 @@ export function calculationNotes(recap, t, dates) {
     dates,
     recap.chatActivity &&
       t(
-        "Для графика чата и рекорда за час используем местное время из <code>time_utc</code>, " +
-          "если оно доступно. Иначе показываем часы из архива. Суммируем сообщения по дням недели " +
-          "и часам. Самые активные три часа могут пересекать полночь.",
-        "The chat chart and hourly record use local time converted from <code>time_utc</code> " +
-          "when available, otherwise the time in the export. We add up messages by weekday and " +
-          "hour. The busiest three hours can cross midnight.",
+        "Для графика чата и рекорда за час берём столбец с большим числом отметок времени. " +
+          "При равенстве выбираем <code>time_utc</code>. Его переводим в ваш часовой пояс, " +
+          "а <code>time</code> используем как есть. Самые активные три часа могут пересекать полночь.",
+        "The chat chart and hourly record use the column with more valid timestamps. Ties " +
+          "favor <code>time_utc</code>, converted to your local time. We use <code>time</code> " +
+          "as recorded. The busiest three hours can cross midnight.",
       ),
     t(
       "Границы включены. Берём даты из столбцов <code>day</code> и <code>time</code> без " +
@@ -196,10 +197,12 @@ export function calculationNotes(recap, t, dates) {
         "count separately. The headline rounds to whole hours.",
     ),
     t(
-      "Считаем непустые сообщения один раз по <code>msg_id</code>. При дублях берём канал, " +
+      "Считаем непустые сообщения один раз по <code>msg_id</code>, а без ID — по одному за " +
+        "каждую строку. При дублях берём канал, " +
         "где <code>id</code> в тегах совпадает с <code>msg_id</code>. День засчитывается за " +
         "просмотр, чат или открытие страницы. Прочерк означает, что в архиве нет нужного файла.",
-      "Each nonempty message counts once per <code>msg_id</code>. For duplicates we prefer " +
+      "Each nonempty message counts once per <code>msg_id</code>. We count each nonempty " +
+        "row without an ID separately. For duplicates we prefer " +
         "the channel where the tag <code>id</code> matches <code>msg_id</code>. Watching, " +
         "chatting or opening a page counts as a visit. A dash means that file is missing.",
     ),

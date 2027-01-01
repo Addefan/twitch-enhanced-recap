@@ -12,10 +12,10 @@ export function createLayout(state, t, title, analytics) {
   const uploader = t("Загрузить архив", "Load archive");
   const save = t("Скачать итоги", "Download recap");
 
-  function homeUrl(demo = false) {
+  function homeUrl(demo = false, importArt = state.importArt) {
     const query = new URLSearchParams();
     if (!state.web) query.set("lang", state.lang);
-    if (!state.importArt) query.set("images", "0");
+    if (!importArt) query.set("images", "0");
     if (globalThis.RECAP_DEMO) query.set("import", "1");
     if (demo) query.set("demo", "1");
 
@@ -76,7 +76,7 @@ export function createLayout(state, t, title, analytics) {
   }
 
   function roleTabs() {
-    if (!recap?.broadcaster || !(recap.available.chat || recap.available.watch)) return "";
+    if (!recap?.broadcaster || !recap.available.viewer) return "";
     const streamer = state.tab === "streamer";
     return `<nav class="tabs segment" aria-label="${t("Роль", "Role")}">
       <button data-act="viewer" aria-pressed="${!streamer}">${icon("eye")}${t("Зритель", "Viewer")}</button>
@@ -139,11 +139,18 @@ export function createLayout(state, t, title, analytics) {
     </a>`;
   }
 
-  function fileBox() {
+  function imageOption(id) {
     const disclosure = t(
       "Twitch получит логины, категории и ID смайликов.",
       "Twitch will receive logins, categories and emote IDs.",
     );
+    return `<label class="opt-in">
+      <input type="checkbox" id="${id}" ${state.importArt ? "checked" : ""}>
+      <span>${t("Загрузить изображения с Twitch", "Load images from Twitch")}<small>${disclosure}</small></span>
+    </label>`;
+  }
+
+  function fileBox() {
     const privacy = t("Архив остаётся в этом браузере", "Your archive stays in this browser");
     return `<div class="filebox">
       <div class="entry-actions">
@@ -151,10 +158,7 @@ export function createLayout(state, t, title, analytics) {
         ${demoLink()}
       </div>
       <span>${t("или перетащите архив в окно", "or drag your archive here")}</span>
-      <label class="opt-in">
-        <input type="checkbox" id="import-art" ${state.importArt ? "checked" : ""}>
-        <span>${t("Загрузить изображения с Twitch", "Load images from Twitch")}<small>${disclosure}</small></span>
-      </label>
+      ${imageOption("import-art")}
       <small>${icon("lock")}${privacy}</small>
     </div>`;
   }
@@ -196,6 +200,7 @@ export function createLayout(state, t, title, analytics) {
     header,
     footer,
     landing,
+    imageOption,
     fileBox,
     demoLink,
   };

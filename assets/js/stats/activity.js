@@ -60,7 +60,7 @@ export function summarizeActivity(start, windowDays, watchRows, messages, pagevi
   const weekdayChats = Array(7).fill(0);
   for (const message of messages) {
     const day = eventDay(message);
-    if (normalizeKey(message.channel)) visited.add(day);
+    visited.add(day);
     byDay.get(day).chats++;
     weekdayChats[mondayFirst(parseKey(day))]++;
   }
@@ -80,10 +80,25 @@ export function summarizeActivity(start, windowDays, watchRows, messages, pagevi
 const timestamp =
   /^(\d{4}-\d{2}-\d{2})[ T]([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+]00:?00)?$/;
 
-function clockTime(row, local) {
-  const match = timestamp.exec(local ? row.time_utc : row.time);
-  if (!match || !isDateKey(match[1])) return null;
+function timestampParts(value) {
+  const match = timestamp.exec(value);
+  return match && isDateKey(match[1]) ? match : null;
+}
 
+// Use one clock throughout the chart. Prefer UTC when both columns cover as many messages.
+function preferUtc(messages) {
+  let utc = 0;
+  let recorded = 0;
+  for (const row of messages) {
+    if (timestampParts(row.time_utc)) utc++;
+    if (timestampParts(row.time)) recorded++;
+  }
+  return utc >= recorded;
+}
+
+function clockTime(row, local) {
+  const match = timestampParts(local ? row.time_utc : row.time);
+  if (!match) return null;
   const [, date, hour, minute] = match;
   const utc = Date.parse(`${date}T${hour}:${minute}:00Z`);
   const offset = local ? new Date(utc).getTimezoneOffset() : 0;
@@ -108,7 +123,7 @@ function busiestThreeHours(hours) {
 }
 
 export function chatActivity(messages) {
-  const local = messages.some((row) => timestamp.test(row.time_utc));
+  const local = preferUtc(messages);
   const slots = Array.from({ length: 7 * 24 }, () => ({ count: 0, channels: new Map() }));
   const hours = Array(24).fill(0);
   const buckets = new Map();

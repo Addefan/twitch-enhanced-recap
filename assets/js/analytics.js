@@ -28,9 +28,8 @@ export function createAnalytics(win, id, preference) {
 
   let choice = preference;
   let referer = source(document.referrer);
-  let loaded = false;
+  let status = "idle";
   let started = false;
-  let script;
 
   // Use the tag's command queue while it loads. Opting out also cancels pending hits.
   function queue() {
@@ -47,18 +46,22 @@ export function createAnalytics(win, id, preference) {
   }
 
   function start(url) {
-    if (!script) {
+    if (status === "idle") {
+      status = "loading";
       queue.l = Date.now();
       win.ym = queue;
-      script = document.createElement("script");
+      const script = document.createElement("script");
       script.async = true;
       script.src = "https://mc.yandex.ru/metrika/tag.js?id=" + id;
       script.onload = () => {
-        loaded = true;
+        status = "loaded";
       };
       script.onerror = () => {
-        queue.a = [];
+        status = "failed";
+        started = false;
+        queue.a.length = 0;
         win.ym = () => {};
+        script.remove();
       };
       document.head.append(script);
     }
@@ -78,7 +81,7 @@ export function createAnalytics(win, id, preference) {
   }
 
   function page(name, lang) {
-    if (choice === "off") return;
+    if (choice === "off" || status === "failed") return;
     const home = location.origin + (lang === "en" ? "/en/" : "/");
     const url = home + (name === "guide" ? "guide/" : name === "demo" ? "?demo=1" : "");
     if (!started) start(url);
@@ -95,10 +98,11 @@ export function createAnalytics(win, id, preference) {
   function configure(value, currentPage, lang) {
     choice = value;
     if (choice === "off") {
-      if (started && loaded) send("destruct");
-      if (!loaded) queue.a.length = 0;
+      if (started && status === "loaded") send("destruct");
+      if (status !== "loaded") queue.a.length = 0;
       started = false;
-    } else if (!started) {
+    } else if (choice === "on" && !started) {
+      if (status === "failed") status = "idle";
       page(currentPage, lang);
     }
   }

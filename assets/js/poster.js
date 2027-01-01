@@ -66,15 +66,20 @@ function drawBroadcast(card, { t, duration }, broadcaster, live) {
 async function drawChannels(card, view, recap, glasses) {
   const { rect, text, pill, avatar, context, ink, accent } = card;
   const { topChannels: top, t, num, duration, chats, channel } = view;
-  rect(37, 938, 1526, 446, 26);
+  const singlePanel = !top.length && !recap.topEmotes.length && !recap.topCategories.length;
+  rect(37, 938, 1526, singlePanel ? 914 : 446, 26);
+  if (!recap.daysVisited) {
+    text(view.emptyPeriod, 800, 1395, 58, 600, ink, 1420);
+    return;
+  }
   pill(
     top.length ? view.favorites : t("Дней подряд на Twitch", "Longest streak in days"),
     800,
-    1002,
+    singlePanel ? 1260 : 1002,
     30,
   );
   context.drawImage(glasses, 1294, 738, 442, 442);
-  if (!top.length) text(num(recap.longestStreak.days), 800, 1195, 100);
+  if (!top.length) text(num(recap.longestStreak.days), 800, singlePanel ? 1450 : 1195, 100);
   for (const [i, streamer] of top.entries()) {
     const x = 800 + (i - (top.length - 1) / 2) * 298;
     await avatar(streamer.key, x, 1140, 155);
@@ -116,6 +121,7 @@ async function drawInterests(card, view, recap, checkCancelled) {
       if (!(await draw(context, "games", game.key, x - 99, 1539, 198, 264))) {
         drawCategoryName(card, game.display, x);
       }
+      checkCancelled();
       context.restore();
       pill(duration(game.minutes), x, 1803, 23, 194);
     }
@@ -137,7 +143,7 @@ async function drawInterests(card, view, recap, checkCancelled) {
       games.length ? 290 : 1200,
     );
   }
-  if (!emote && !games.length) {
+  if (!emote && !games.length && view.topChannels.length) {
     rect(37, 1420, 1526, 432, 26);
     pill(t("Дней подряд на Twitch", "Longest streak in days"), 800, 1484);
     text(num(recap.longestStreak.days), 800, 1660, 120);

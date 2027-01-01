@@ -1,13 +1,24 @@
 import { increment, normalizeKey, numberOrZero } from "./counts.js";
-import { datePart, isDateKey, parseKey } from "./dates.js";
+import { dateKey, datePart, isDateKey, parseKey } from "./dates.js";
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const zone = /(?:Z|[+-]\d{2}:?\d{2})$/i;
 
 function broadcastSamples(rows) {
   return rows
     .map((row) => {
-      const time = row.time || row.time_utc || "";
+      const time = String(row.time || row.time_utc || "")
+        .trim()
+        .replace(" ", "T");
+      // Sort and detect gaps by instant, but clip against the calendar as written.
+      const timestamp = Date.parse(zone.test(time) ? time : time + "Z");
+      const clock = Date.parse(time.replace(zone, "") + "Z");
       return {
         day: datePart(time),
-        timestamp: Date.parse(time.replace(" ", "T").replace(/Z?$/, "Z")),
+        timestamp,
+        // The sampled minute itself belongs to the cumulative count.
+        end: (Math.floor(clock / MINUTE) + 1) * MINUTE,
         minutes: numberOrZero(row.minutes_broadcast),
         game: normalizeKey(row.game || row.game_name),
       };
@@ -21,12 +32,13 @@ function broadcastSamples(rows) {
 // A counter decrease or a gap too wide for the increment starts a new session.
 function startsSession(sample, previous) {
   if (!previous || sample.minutes < previous.minutes) return true;
-  const gap = (sample.timestamp - previous.timestamp) / 60_000;
+  const gap = (sample.timestamp - previous.timestamp) / MINUTE;
   return gap > Math.max(5, sample.minutes - previous.minutes + 3);
 }
 
 export function summarizeBroadcasts(rows, start, end, gameDisplay) {
   const startTime = parseKey(start).getTime();
+  const endTime = parseKey(end).getTime() + DAY;
   const days = new Set();
   const games = new Map();
   const sessions = [];
@@ -34,22 +46,23 @@ export function summarizeBroadcasts(rows, start, end, gameDisplay) {
   let session;
   let total = 0;
 
-  // Include earlier samples while interpreting cumulative counters so a stream
-  // already in progress contributes only the minutes inside the requested dates.
+  // A sample after the selected dates can still describe minutes before midnight.
   for (const sample of broadcastSamples(rows)) {
     if (sample.timestamp === previous?.timestamp && previous.minutes === sample.minutes) continue;
     const reset = startsSession(sample, previous);
     const delta = reset ? sample.minutes : sample.minutes - previous.minutes;
     if (reset) session = null;
     previous = sample;
-    if (sample.day < start || sample.day > end || !delta) continue;
 
-    const minutes = Math.min(delta, (sample.timestamp - startTime) / 60_000 + 1);
+    const from = Math.max(startTime, sample.end - delta * MINUTE);
+    const until = Math.min(endTime, sample.end);
+    if (from >= until) continue;
+    const minutes = (until - from) / MINUTE;
     if (!session) {
-      session = { day: sample.day, minutes: 0 };
+      session = { day: dateKey(new Date(from)), minutes: 0 };
       sessions.push(session);
     }
-    days.add(sample.day);
+    for (let day = Math.floor(from / DAY); day < until / DAY; day++) days.add(day);
     total += minutes;
     session.minutes += minutes;
     increment(games, sample.game, minutes);

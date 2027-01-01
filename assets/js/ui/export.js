@@ -10,6 +10,10 @@ function filename(state, view) {
 export function startPreview(modal, state, view) {
   const preview = modal.querySelector("#preview");
   const download = modal.querySelector("#download");
+  preview.textContent = view.t("Готовим карточку…", "Drawing your card…");
+  download.removeAttribute("href");
+  download.removeAttribute("download");
+  download.setAttribute("aria-disabled", "true");
   let closed = false;
   let url;
   const cancelled = () => closed || !preview.isConnected;

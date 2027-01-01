@@ -61,8 +61,10 @@
   font-weight: 700;
 }
 
-.bars:has(button:nth-child(13)) button {
-  min-width: max-content;
+@media screen {
+  .bars:has(button:nth-child(13)) button {
+    min-width: max-content;
+  }
 }
 
 .bars small {

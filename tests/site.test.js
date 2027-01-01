@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -160,12 +161,15 @@ test("hosted build has complete local assets, query-free sitemap and no private 
   assert.equal(read("media/app.js").includes("mc.yandex.ru"), primarySite);
   assert.match(read("robots.txt"), /^User-agent: \*\nAllow: \/\n/);
   assert.ok(read("robots.txt").includes("Sitemap: " + root.href + "sitemap.xml"));
-  assert.equal(
-    read("google0ab8fe0200bd9d89.html"),
-    "google-site-verification: google0ab8fe0200bd9d89.html\n",
-  );
-  assert.match(read("yandex_d27cc2e0a023254b.html"), /Verification: d27cc2e0a023254b/);
-  assert.match(read("BingSiteAuth.xml"), /D485543A7F4EDAB192B2C2F6E025456F/);
+  if (primarySite) {
+    assert.equal(
+      read("google0ab8fe0200bd9d89.html"),
+      "google-site-verification: google0ab8fe0200bd9d89.html\n",
+    );
+    assert.match(read("yandex_d27cc2e0a023254b.html"), /Verification: d27cc2e0a023254b/);
+    assert.match(read("BingSiteAuth.xml"), /D485543A7F4EDAB192B2C2F6E025456F/);
+    assert.equal(read(indexKey + ".txt"), indexKey);
+  }
   assert.ok(read("llms.txt").includes("https://github.com/Addefan/twitch-enhanced-recap"));
   const listed = [...read("sitemap.xml").matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
   assert.deepEqual(listed, pages);
@@ -201,6 +205,63 @@ test("hosted build has complete local assets, query-free sitemap and no private 
     assert.equal(png.readUInt32BE(16), 1200);
     assert.equal(png.readUInt32BE(20), 630);
   }
+});
+
+test("a fork rebuild excludes all verification files and previous output", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "recap-fork-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const dest = path.join(dir, "dist");
+  function generate(repo, url) {
+    execFileSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        'import { build } from "./tools/build.js"; build(process.argv[1], true);',
+        dest,
+      ],
+      {
+        cwd: path.resolve(import.meta.dirname, ".."),
+        env: { ...process.env, GITHUB_REPOSITORY: repo, SITE_URL: url },
+        stdio: "inherit",
+      },
+    );
+  }
+  const proofs = () =>
+    fs
+      .readdirSync(dest)
+      .filter((name) =>
+        /^(?:google.*\.html|yandex_.*\.html|BingSiteAuth\.xml|[a-f0-9]{32}\.txt)$/.test(name),
+      );
+  generate("Addefan/twitch-enhanced-recap", "https://twitch.addefan.ru/");
+  assert.equal(proofs().length, 4);
+  generate("someone/fork", "https://example.org/");
+  assert.deepEqual(proofs(), []);
+  assert.match(fs.readFileSync(path.join(dest, "robots.txt"), "utf8"), /https:\/\/example\.org\//);
+  build(dest);
+  assert.equal(fs.existsSync(path.join(dest, "media/app.js")), false);
+});
+
+test("rebuilds stop before modifying unexpected files or following symlinks", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "recap-rebuild-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const dest = path.join(dir, "dist");
+  build(dest, true);
+  const unrelated = path.join(dest, "unrelated.txt");
+  fs.writeFileSync(unrelated, "preserve");
+  assert.throws(() => build(dest), /unrelated\.txt/);
+  assert.equal(fs.readFileSync(unrelated, "utf8"), "preserve");
+  assert.ok(fs.existsSync(path.join(dest, "media/app.js")));
+
+  fs.renameSync(unrelated, path.join(dir, "unrelated.txt"));
+  const script = path.join(dest, "media/app.js");
+  fs.writeFileSync(script, "other app");
+  assert.throws(() => build(dest), /Unrecognized media files/);
+  assert.equal(fs.readFileSync(script, "utf8"), "other app");
+
+  const link = path.join(dir, "link");
+  fs.symlinkSync(dest, link, "junction");
+  assert.throws(() => build(link), /Expected a build directory/);
 });
 
 test("standalone HTML excludes the Metrica script, counter ID and permissions", () => {

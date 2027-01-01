@@ -80,9 +80,16 @@ export function createDialogs({ modal, current, loadArt, applySettings }) {
     open("all");
   }
 
-  function refreshDetail(images) {
-    if (modal.dataset.panel !== "detail") return;
+  function refreshArtwork(images) {
+    if (!modal.open) return;
     const { state, view } = current();
+    if (modal.dataset.panel === "all") return view.refreshArtwork(modal, images);
+    if (modal.dataset.panel === "save") {
+      cancelPreview?.();
+      cancelPreview = startPreview(modal, state, view);
+      return;
+    }
+    if (modal.dataset.panel !== "detail") return;
     const channel = state.recap.allChannels[channelRank - 1];
     if (!images.channels[channel.key] && !images.games[channel.topGameKey]) return;
     const detail = find(".detail");
@@ -145,5 +152,5 @@ export function createDialogs({ modal, current, loadArt, applySettings }) {
     window.scrollTo(0, 0);
   });
 
-  return { open, close, openDirectory, refreshDetail };
+  return { open, close, openDirectory, refreshArtwork };
 }

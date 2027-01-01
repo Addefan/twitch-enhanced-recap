@@ -17,7 +17,7 @@ function calculate(state, options, online) {
     state.bitmaps = new Map();
   }
   if (!recap.broadcaster) state.tab = "viewer";
-  else if (!recap.daysVisited) state.tab = "streamer";
+  else if (!recap.available.viewer || !recap.daysVisited) state.tab = "streamer";
 
   Object.assign(state, {
     options,

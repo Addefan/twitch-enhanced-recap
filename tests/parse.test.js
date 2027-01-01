@@ -48,6 +48,14 @@ test("titleCaseGame keeps already-cased names and title-cases lowercase ones", (
   assert.equal(RecapParse.titleCaseGame("just chatting"), "Just Chatting");
 });
 
+test("rows without message IDs count independently and keep their original order", () => {
+  const day = "2026-01-01";
+  const anonymous = { time: day, body_full: "Hi", msg_id: " " };
+  const identified = { time: day, msg_id: "1", body: "Hi" };
+  const rows = [anonymous, identified, anonymous, { time: day, body: " " }, identified];
+  assert.deepEqual(RecapParse.prepareChatRows(rows, day, day), [anonymous, identified, anonymous]);
+});
+
 test("official counting rules: live/archive watch modes and unique message IDs", () => {
   const raw = {
     metadata: { Username: "tester" },

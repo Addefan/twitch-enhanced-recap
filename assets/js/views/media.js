@@ -16,9 +16,19 @@ function categorySlug(key) {
 function loadBitmap(src) {
   return new Promise((resolve) => {
     const image = new Image();
-    if (src.startsWith("https:")) image.crossOrigin = "anonymous";
-    image.onload = () => resolve(image);
-    image.onerror = () => resolve(null);
+    let timer;
+    function finish(result) {
+      clearTimeout(timer);
+      image.onload = image.onerror = null;
+      if (!result) image.removeAttribute("src");
+      resolve(result);
+    }
+    if (src.startsWith("https://static-cdn.jtvnw.net/")) {
+      image.crossOrigin = "anonymous";
+      timer = setTimeout(() => finish(null), 5000);
+    }
+    image.onload = () => finish(image);
+    image.onerror = () => finish(null);
     image.src = src;
   });
 }
@@ -36,12 +46,13 @@ export function createMedia(state, t) {
     return state.images.channels[key]?.displayName || fallback;
   }
 
-  function channelLink(key, arrow = false, display = channel(key)) {
-    const name = escapeHtml(display);
+  function channelLink(key, arrow = false, display) {
+    const name = escapeHtml(display ?? channel(key));
     if (!/^[a-z0-9_]+$/i.test(key)) return name;
     const hint = t("Открыть канал на Twitch", "Open channel on Twitch");
     return (
-      `<a class="twitch-link" href="https://www.twitch.tv/${key}" ${external} title="${hint}">` +
+      `<a class="twitch-link" href="https://www.twitch.tv/${key}" ${external} title="${hint}"` +
+      (display == null ? ` data-login="${key}">` : ">") +
       name +
       (arrow ? icon("external") : "") +
       "</a>"
@@ -54,13 +65,16 @@ export function createMedia(state, t) {
     const path = slug ? "category/" + encodeURIComponent(slug) : "game/" + encodeURIComponent(name);
     const hint = t("Открыть категорию на Twitch", "Open category on Twitch");
     return `<a class="twitch-link ${className}" href="https://www.twitch.tv/directory/${path}"
-      ${external} title="${hint}">${content}</a>`;
+      ${external} title="${hint}" data-game="${escapeHtml(key)}">${content}</a>`;
+  }
+
+  function detailLabel(key) {
+    return t("Статистика канала", "Channel stats for") + " " + channel(key);
   }
 
   function detailButton({ rank, key }) {
-    const hint = t("Статистика канала", "Channel stats for");
     return `<button type="button" class="open-channel" data-channel="${rank}"
-      aria-label="${hint} ${escapeHtml(channel(key))}"></button>`;
+      data-login="${escapeHtml(key)}" aria-label="${escapeHtml(detailLabel(key))}"></button>`;
   }
 
   function picture(kind, key) {
@@ -89,9 +103,11 @@ export function createMedia(state, t) {
         ${prop("heart", "emote-fallback")}<img hidden alt="" data-emote="${escapeHtml(image.src)}">
       </span>`;
     }
+    const pending =
+      !image && state.online ? `data-kind="${kind}" data-key="${escapeHtml(key)}"` : "";
     if (!image && kind === "games") {
       const tile = prop(offlineCovers[index], "tile");
-      return `<span class="picture games offline" aria-hidden="true">${tile}</span>`;
+      return `<span class="picture games offline" ${pending} aria-hidden="true">${tile}</span>`;
     }
 
     const hue = [...key].reduce((hash, char) => (hash * 31 + char.codePointAt(0)) % 360, 257);
@@ -100,7 +116,7 @@ export function createMedia(state, t) {
     const canvas = image
       ? `<canvas data-kind="${kind}" data-key="${escapeHtml(key)}"></canvas>`
       : "";
-    return `<span class="picture ${kind}" ${isLulCrop ? "data-lul" : ""}
+    return `<span class="picture ${kind}" ${pending} ${isLulCrop ? "data-lul" : ""}
       style="--h:${hue}" aria-hidden="true"><span>${escapeHtml(fallback)}</span>${canvas}</span>`;
   }
 
@@ -157,5 +173,40 @@ export function createMedia(state, t) {
     });
   }
 
-  return { channel, channelLink, gameLink, detailButton, picture, visual, bitmap, draw, hydrate };
+  // Keep the chart, scroll containers and focusable controls alive as requests finish.
+  function refreshArtwork(root, images) {
+    for (const element of root.querySelectorAll("[data-login]")) {
+      const { login } = element.dataset;
+      if (!images.channels[login]) continue;
+      if (element.matches("button")) element.setAttribute("aria-label", detailLabel(login));
+      else element.firstChild.textContent = channel(login);
+    }
+    for (const link of root.querySelectorAll("a[data-game]")) {
+      const slug = images.games[link.dataset.game]?.slug;
+      if (slug) link.href = "https://www.twitch.tv/directory/category/" + encodeURIComponent(slug);
+    }
+    for (const placeholder of root.querySelectorAll(".picture[data-kind]")) {
+      const { kind, key } = placeholder.dataset;
+      if (!images[kind][key] || !picture(kind, key)) continue;
+      const template = document.createElement("template");
+      const name = kind === "channels" ? channel(key) : images.games[key].displayName;
+      template.innerHTML = visual(kind, key, name);
+      const tile = template.content.firstElementChild;
+      placeholder.replaceWith(tile);
+      hydrate(tile);
+    }
+  }
+
+  return {
+    channel,
+    channelLink,
+    gameLink,
+    detailButton,
+    picture,
+    visual,
+    bitmap,
+    draw,
+    hydrate,
+    refreshArtwork,
+  };
 }

@@ -23,7 +23,7 @@ export function createView(state, analytics) {
     if (state.tab === "streamer") return broadcast(recap, format, media);
     if (!recap.daysVisited) {
       return `<section class="paper blank">
-        ${t("За этот период нет активности.", "No activity in this period.")}
+        ${summary.emptyPeriod}
         <button class="more" data-act="settings">${t("Выбрать даты", "Change dates")}</button>
       </section>`;
     }
@@ -58,6 +58,7 @@ export function createView(state, analytics) {
     pointDetails: charts.pointDetails,
     slotDetails: charts.slotDetails,
     hydrate: media.hydrate,
+    refreshArtwork: media.refreshArtwork,
     channel: media.channel,
     bitmap: media.bitmap,
     draw: media.draw,

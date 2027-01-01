@@ -46,6 +46,7 @@ export function createChartViews(state, format, { channelLink }) {
   function rhythm() {
     const { metric, index } = state;
     const max = Math.max(1, ...series.map((point) => point[metric]));
+    const printColumns = monthly ? Math.min(12, series.length) : series.length;
     const title = monthly ? t("По месяцам", "Month by month") : t("По дням", "Day by day");
     const toggle = recap.available.watch && recap.available.chat;
     const bars = series.map((point, position) => {
@@ -62,7 +63,7 @@ export function createChartViews(state, format, { channelLink }) {
         <button data-act="minutes" aria-pressed="${metric === "minutes"}">${t("Просмотры", "Watch time")}</button>
         <button data-act="chats" aria-pressed="${metric === "chats"}">${t("Чат", "Chat")}</button>
       </div>
-      <div class="plot"><div class="bars">${bars.join("")}</div></div>
+      <div class="plot"><div class="bars" style="--print-columns:${printColumns}">${bars.join("")}</div></div>
       <div class="month" aria-live="polite">${pointDetails(index)}</div>
     </section>`;
   }
