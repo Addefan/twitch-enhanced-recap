@@ -231,6 +231,10 @@ footer small {
   text-underline-offset: 3px;
 }
 
+.privacy-access .privacy-link:not(:hover, :focus-visible) {
+  text-decoration: none;
+}
+
 .privacy-access::before {
   content: " · ";
 }
@@ -324,10 +328,6 @@ footer > div + div button:hover,
     padding: 0 10px;
   }
 
-  .brand {
-    gap: 5px;
-  }
-
   .brand img {
     width: 84px;
   }
@@ -354,7 +354,7 @@ footer > div + div button:hover,
     display: grid;
     grid-template-columns: 1fr auto;
     padding: 17px 4% 0;
-    gap: 17px 4px;
+    gap: 17px 10px;
   }
 
   .brand img {
@@ -415,37 +415,26 @@ footer > div + div button:hover,
     font-size: 14px;
   }
 
-  .scene:not(.welcome) .brand span {
+  .brand span {
     text-wrap: balance;
     white-space: normal;
     text-align: center;
   }
 }
 
-@media screen and (min-width: 380px) and (max-width: 470px) {
-  .scene:not(.welcome) .brand span {
-    max-width: 16vw;
-    font-size: 11px;
-    padding: 0.3em 0.6em;
-    border-radius: 12px;
-  }
-}
-
-@media (max-width: 425px) {
+@media (max-width: 520px) {
   header {
     padding-inline: 3%;
   }
 
-  .brand {
-    gap: 4px;
-  }
-
   .brand img {
-    width: clamp(59px, 18vw, 75px);
+    width: 16vw;
   }
 
   .brand span {
-    font-size: clamp(10px, 3vw, 13px);
+    font-size: clamp(11px, 3vw, 14px);
+    padding: 0.4em 0.65em;
+    border-radius: 14px;
   }
 
   .actions {
@@ -466,25 +455,23 @@ footer > div + div button:hover,
   }
 }
 
-@media screen and (max-width: 379px) {
-  .scene:not(.welcome) .brand span {
+@media screen and (max-width: 359px) {
+  header:has(.upload) .brand span {
     display: none;
   }
 }
 
-@media (max-width: 355px) {
+@media (max-width: 390px) {
   .brand img {
     width: 55px;
-  }
-
-  .brand span {
-    font-size: 10px;
   }
 
   .lang span {
     padding: 0 5px;
   }
+}
 
+@media (max-width: 374px) {
   .actions .white,
   .circle {
     width: 33px;

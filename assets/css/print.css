@@ -75,6 +75,10 @@
     padding-top: 10px;
   }
 
+  .brand {
+    gap: 14px;
+  }
+
   header .brand span {
     background: none;
     padding: 0;

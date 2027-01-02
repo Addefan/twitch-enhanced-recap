@@ -20,9 +20,14 @@ async function drawHeader(card, view, { theme, recap }, { logo, die, pad }) {
   for (const [offset, fill] of stops) gradient.addColorStop(offset, fill);
   context.fillStyle = gradient;
   context.fillRect(0, 0, 1600, 2000);
-  context.drawImage(logo, 52, 48, 222, 75);
-  text(view.title, 423, 64, 44, 610, "white", 262);
-  text(view.byline, 423, 109, 32, 520, color("tint"));
+  const logoX = 52;
+  const logoWidth = 222;
+  const gap = 37;
+  const titleWidth = 262;
+  const titleX = logoX + logoWidth + gap + titleWidth / 2;
+  context.drawImage(logo, logoX, 48, logoWidth, 75);
+  text(view.title, titleX, 64, 44, 610, "white", titleWidth);
+  text(view.byline, titleX, 109, 32, 520, color("tint"), titleWidth);
   context.drawImage(die, -338, 144, 750, 750);
   context.save();
   context.translate(1820, -160);

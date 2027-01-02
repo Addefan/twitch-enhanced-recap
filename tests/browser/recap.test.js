@@ -273,6 +273,30 @@ test("empty periods export one explanation without duplicate streaks", async (t)
   assert.ok(!labels.includes("Longest streak in days"));
 });
 
+test("the mobile badge keeps a single year on one line and a year range together", async (t) => {
+  const page = await open(t, "/?demo=1&images=0");
+  await page.locator(".period").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  for (const fullArchive of [false, true]) {
+    if (fullArchive) await setPeriod(page);
+    for (const width of [360, 390, 412, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      const { lines, gap, space } = await page.locator("header").evaluate((header) => {
+        const logo = header.querySelector(".brand img").getBoundingClientRect();
+        const badge = header.querySelector(".brand span");
+        const box = badge.getBoundingClientRect();
+        const actions = header.querySelector(".actions").getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents(badge);
+        const lines = [...text.getClientRects()].filter((line) => line.width).length;
+        return { lines, gap: box.left - logo.right, space: actions.left - box.right };
+      });
+      assert.equal(lines, fullArchive ? 2 : 1, `badge lines at ${width}px`);
+      assert.ok(gap >= 8 && space >= 8, `badge spacing at ${width}px`);
+    }
+  }
+});
+
 test("A4 PDF contains every chart label for the whole demo and a 31-day period", async (t) => {
   const page = await open(t, "/en/?demo=1&images=0");
   for (const count of [36, 31]) {
